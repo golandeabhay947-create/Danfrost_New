@@ -1,5 +1,5 @@
-const { getSupabaseAdmin } = require('../_lib/supabase');
-const { clearAuthCookie, verifyAdminRequest, logActivity } = require('../_lib/auth');
+const { getSupabaseAdmin } = require('../../_lib/supabase');
+const { clearAuthCookie, verifyAdminRequest, logActivity } = require('../../_lib/auth');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {

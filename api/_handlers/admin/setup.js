@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
-const { getSupabaseAdmin } = require('../_lib/supabase');
-const { readJsonBody } = require('../_lib/auth');
+const { getSupabaseAdmin } = require('../../_lib/supabase');
+const { readJsonBody } = require('../../_lib/auth');
 
 /**
  * One-time endpoint to create the initial super_admin in Supabase.

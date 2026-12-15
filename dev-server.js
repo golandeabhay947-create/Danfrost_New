@@ -55,17 +55,25 @@ const server = http.createServer(async (req, res) => {
   const parsedUrl = new URL(req.url, `http://localhost:${PORT}`);
   const pathname = decodeURIComponent(parsedUrl.pathname);
 
-  // 1. Route /api/* to Vercel serverless functions in ./api/
+  // 1. Route /api/* to Vercel serverless functions in ./api/ (matches vercel.json rewrites)
   if (pathname.startsWith('/api/')) {
-    const relPath = pathname.slice(1); // e.g. api/admin/login
-    const fnPath = path.join(__dirname, `${relPath}.js`);
+    req.query = Object.fromEntries(parsedUrl.searchParams.entries());
+    let fnPath = path.join(__dirname, `${pathname.slice(1)}.js`);
+
+    if (pathname.startsWith('/api/admin/')) {
+      req.query.action = pathname.slice('/api/admin/'.length);
+      fnPath = path.join(__dirname, 'api', 'admin.js');
+    } else if (pathname.startsWith('/api/cms/')) {
+      req.query.resource = pathname.slice('/api/cms/'.length);
+      fnPath = path.join(__dirname, 'api', 'cms.js');
+    }
+
     if (!fnPath.startsWith(path.join(__dirname, 'api')) || !fs.existsSync(fnPath)) {
       res.statusCode = 404;
       res.setHeader('Content-Type', 'application/json');
       return res.end(JSON.stringify({ error: 'API route not found' }));
     }
 
-    req.query = Object.fromEntries(parsedUrl.searchParams.entries());
     enhanceRes(res);
 
     try {

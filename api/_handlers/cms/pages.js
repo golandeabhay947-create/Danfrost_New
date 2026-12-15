@@ -1,5 +1,5 @@
-const { getSupabaseAdmin } = require('../_lib/supabase');
-const { requireAdmin, verifyAdminRequest, logActivity, readJsonBody } = require('../_lib/auth');
+const { getSupabaseAdmin } = require('../../_lib/supabase');
+const { requireAdmin, verifyAdminRequest, logActivity, readJsonBody } = require('../../_lib/auth');
 
 module.exports = async function handler(req, res) {
   const supabase = getSupabaseAdmin();

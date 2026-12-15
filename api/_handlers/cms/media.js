@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
-const { getSupabaseAdmin } = require('../_lib/supabase');
-const { requireAdmin, logActivity, readJsonBody } = require('../_lib/auth');
+const { getSupabaseAdmin } = require('../../_lib/supabase');
+const { requireAdmin, logActivity, readJsonBody } = require('../../_lib/auth');
 
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg']);
 
@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
 
       if (error) return res.status(500).json({ error: error.message });
 
-      const rootDir = path.resolve(__dirname, '../..');
+      const rootDir = path.resolve(__dirname, '../../..');
       const localImages = scanLocalImages(path.join(rootDir, 'images'), rootDir);
       const dbUrls = new Set((dbMedia || []).map((m) => m.url));
       const merged = [
@@ -150,7 +150,7 @@ module.exports = async function handler(req, res) {
         if (!rel.startsWith('images/uploads/')) {
           return res.status(400).json({ error: 'Cannot delete built-in local asset.' });
         }
-        const rootDir = path.resolve(__dirname, '../..');
+        const rootDir = path.resolve(__dirname, '../../..');
         const targetPath = path.join(rootDir, rel);
         if (targetPath.startsWith(path.join(rootDir, 'images/uploads')) && fs.existsSync(targetPath)) {
           fs.unlinkSync(targetPath);
@@ -165,7 +165,7 @@ module.exports = async function handler(req, res) {
 
       if (existing?.url) {
         if (existing.url.startsWith('/images/uploads/')) {
-          const rootDir = path.resolve(__dirname, '../..');
+          const rootDir = path.resolve(__dirname, '../../..');
           const localPath = path.join(rootDir, existing.url.slice(1));
           if (localPath.startsWith(path.join(rootDir, 'images/uploads')) && fs.existsSync(localPath)) {
             fs.unlinkSync(localPath);

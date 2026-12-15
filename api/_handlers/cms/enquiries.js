@@ -1,5 +1,5 @@
-const { getSupabaseAdmin } = require('../_lib/supabase');
-const { requireAdmin, logActivity, readJsonBody } = require('../_lib/auth');
+const { getSupabaseAdmin } = require('../../_lib/supabase');
+const { requireAdmin, logActivity, readJsonBody } = require('../../_lib/auth');
 
 function escapeCsv(val) {
   const str = String(val ?? '').replace(/"/g, '""');

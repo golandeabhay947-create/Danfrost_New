@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
-const { getSupabaseAdmin } = require('../_lib/supabase');
-const { signAdminToken, setAuthCookie, logActivity, readJsonBody } = require('../_lib/auth');
+const { getSupabaseAdmin } = require('../../_lib/supabase');
+const { signAdminToken, setAuthCookie, logActivity, readJsonBody } = require('../../_lib/auth');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {

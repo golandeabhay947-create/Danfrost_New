@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { requireAdmin } = require('../_lib/auth');
+const { requireAdmin } = require('../../_lib/auth');
 
 /**
  * Extracts <style> blocks and <link rel="stylesheet"> hrefs from <slug>.html
@@ -16,7 +16,7 @@ module.exports = async function handler(req, res) {
     return res.status(200).end('');
   }
 
-  const rootDir = path.resolve(__dirname, '../..');
+  const rootDir = path.resolve(__dirname, '../../..');
   const htmlPath = path.join(rootDir, `${slug}.html`);
   if (!htmlPath.startsWith(rootDir) || !fs.existsSync(htmlPath)) {
     res.setHeader('Content-Type', 'text/css; charset=utf-8');
