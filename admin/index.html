@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Danfrost CMS</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <main id="login-screen" class="login-screen" hidden>
+    <form id="login-form" class="login-card">
+      <a class="brand" href="/" aria-label="Danfrost home">
+        <img src="/images/danfrost_header_logo.png" alt="Danfrost">
+      </a>
+      <p class="eyebrow">CONTENT MANAGEMENT</p>
+      <h1>Welcome back</h1>
+      <p class="muted">Sign in to manage your Danfrost website.</p>
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required placeholder="Username or email">
+      <label for="password">Password</label>
+      <div class="password-field">
+        <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Password">
+        <button id="toggle-password" class="password-toggle" type="button" aria-label="Show password" title="Show password">
+          <svg id="eye-icon-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg id="eye-icon-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+      <button id="login-submit" class="button button-primary button-wide" type="submit">Sign in</button>
+      <p id="login-error" class="error-message" role="alert"></p>
+    </form>
+  </main>
+
+  <!-- AUTHENTICATED CMS WORKSPACE -->
+  <div id="app" class="app-shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand sidebar-brand" href="/" aria-label="Danfrost home">
+        <img src="/images/danfrost_header_logo.png" alt="Danfrost">
+        <span>CMS</span>
+      </a>
+      <p class="nav-caption">WORKSPACE</p>
+      <nav id="primary-nav" aria-label="Admin sections">
+        <button class="nav-item active" data-section="dashboard"><span class="nav-icon">▦</span><span>Dashboard Overview</span></button>
+        <button class="nav-item" data-section="pages"><span class="nav-icon">▤</span><span>Page Management</span></button>
+        <button class="nav-item" data-section="media"><span class="nav-icon">◫</span><span>Media / Image Library</span></button>
+        <button class="nav-item" data-section="products"><span class="nav-icon">◇</span><span>Product Management</span></button>
+        <button class="nav-item" data-section="navigation"><span class="nav-icon">☰</span><span>Header, Footer &amp; Menu</span></button>
+        <button class="nav-item" data-section="enquiries"><span class="nav-icon">✉</span><span>Enquiry / Lead Management</span></button>
+        <button class="nav-item" data-section="seo"><span class="nav-icon">⌕</span><span>SEO Management</span></button>
+        <button class="nav-item" data-section="users"><span class="nav-icon">👤</span><span>User and Role Management</span></button>
+        <button class="nav-item" data-section="settings"><span class="nav-icon">⚙</span><span>Website Settings</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <a class="site-link" href="/" target="_blank" rel="noopener">View website <span aria-hidden="true">↗</span></a>
+        <div class="user-summary">
+          <span id="user-avatar" class="avatar">D</span>
+          <span class="user-meta"><strong id="user-name">Admin</strong><small id="user-role">Administrator</small></span>
+          <button id="logout-button" class="icon-button" type="button" aria-label="Sign out" title="Sign out">↪</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button id="mobile-menu" class="mobile-menu icon-button" type="button" aria-label="Toggle navigation">☰</button>
+        <div><p class="eyebrow">DANFROST WEBSITE</p><h1 id="page-title">Dashboard Overview</h1></div>
+        <span class="secure-label"><span></span> Secure workspace</span>
+      </header>
+      <div id="notice-area" class="notice-area" aria-live="polite"></div>
+      <section id="page-content" class="page-content" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <!-- RECORD MODAL (Products / Users) -->
+  <dialog id="record-dialog" class="record-dialog">
+    <form id="record-form" method="dialog">
+      <div class="dialog-header">
+        <div><p id="dialog-eyebrow" class="eyebrow">EDIT ITEM</p><h2 id="dialog-title">New item</h2></div>
+        <button id="dialog-close" class="icon-button" type="button" aria-label="Close">×</button>
+      </div>
+      <div id="dialog-fields" class="dialog-fields"></div>
+      <p id="dialog-error" class="error-message" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="dialog-cancel" class="button button-light" type="button">Cancel</button>
+        <button id="dialog-save" class="button button-primary" type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ENQUIRY MODAL -->
+  <dialog id="enquiry-dialog" class="record-dialog enquiry-dialog">
+    <form id="enquiry-form" method="dialog">
+      <div class="dialog-header">
+        <div><p class="eyebrow">ENQUIRY DETAILS</p><h2 id="enquiry-dialog-title">Lead</h2></div>
+        <button id="enquiry-dialog-close" class="icon-button" type="button" aria-label="Close">×</button>
+      </div>
+      <div id="enquiry-detail-grid" class="enquiry-detail-grid"></div>
+      <div class="dialog-fields" style="max-height:none;padding-top:8px;">
+        <label class="field"><span>Status</span>
+          <select id="enq-modal-status">
+            <option value="New">New</option>
+            <option value="Pending">Pending</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Spam">Spam</option>
+          </select>
+        </label>
+        <label class="field"><span>Assigned to</span>
+          <select id="enq-modal-assigned"><option value="">Unassigned</option></select>
+        </label>
+        <label class="field full"><span>Internal notes</span>
+          <textarea id="enq-modal-notes" rows="3"></textarea>
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button id="enquiry-dialog-cancel" class="button button-light" type="button">Cancel</button>
+        <button class="button button-primary" type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MEDIA PICKER MODAL -->
+  <dialog id="picker-dialog" class="record-dialog image-picker-dialog">
+    <div class="image-picker-content">
+      <div class="dialog-header">
+        <div><p class="eyebrow">MEDIA LIBRARY</p><h2>Choose an image</h2></div>
+        <button id="picker-close" class="icon-button" type="button" aria-label="Close">×</button>
+      </div>
+      <input id="picker-search" class="image-picker-search" type="search" placeholder="Search images by filename or folder...">
+      <div id="picker-grid" class="image-picker-grid"></div>
+      <div class="dialog-actions">
+        <button id="picker-cancel" class="button button-light" type="button">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- FULL-SCREEN VISUAL PAGE EDITOR (matches reference repo) -->
+  <dialog id="page-dialog" class="page-dialog">
+    <form id="page-form">
+      <div class="page-dialog-header">
+        <div><p class="eyebrow">PAGE EDITOR</p><h2 id="page-dialog-title">Edit page</h2></div>
+        <button id="page-dialog-close" class="icon-button" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="page-editor-controls">
+        <div class="page-fields">
+          <label class="field"><span>Page title</span><input id="page-title-field" name="title" required maxlength="200"></label>
+          <label class="field"><span>URL slug</span><input id="page-slug-field" name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="120"></label>
+          <label class="field"><span>SEO title</span><input id="page-meta-title" name="metaTitle" maxlength="200"></label>
+          <label class="field"><span>Publication</span><select id="page-status-field" name="status"><option value="draft">Draft</option><option value="published">Published</option></select></label>
+          <label class="field full"><span>SEO description</span><textarea id="page-meta-description" name="metaDescription" maxlength="2000"></textarea></label>
+          <label class="field"><span>Canonical URL</span><input id="page-canonical-url" name="canonicalUrl" type="url" maxlength="2048" placeholder="Automatically generated from the page URL"></label>
+          <label class="field"><span>Search indexing</span><select id="page-robots" name="robots"><option value="index, follow">Index this page</option><option value="noindex, nofollow">Noindex this page</option></select></label>
+          <label class="field"><span>Open Graph title</span><input id="page-og-title" name="ogTitle" maxlength="200"></label>
+          <div class="field page-image-field">
+            <span>Open Graph image URL</span>
+            <input id="page-og-image" name="ogImage" maxlength="2000">
+            <div class="image-input-tools" style="margin-top:4px;">
+              <button type="button" class="small-button" id="btn-og-pick">Choose image</button>
+            </div>
+          </div>
+          <label class="field full"><span>Open Graph description</span><textarea id="page-og-description" name="ogDescription" maxlength="2000"></textarea></label>
+          <label class="field full"><span>Open Graph image alt text</span><input id="page-og-image-alt" name="ogImageAlt" maxlength="500"></label>
+          <label class="field full"><span>Structured data (JSON-LD, optional)</span><textarea id="page-schema-json" name="schemaJson" maxlength="20000" placeholder='{"@type":"WebPage","name":"Page name"}'></textarea></label>
+        </div>
+        <div class="page-editor-toolbar" aria-label="Page editing tools">
+          <button class="small-button" type="button" data-format="bold"><strong>B</strong></button>
+          <button class="small-button" type="button" data-format="italic"><em>I</em></button>
+          <button class="small-button" type="button" data-format="insertUnorderedList">Bulleted list</button>
+          <button class="small-button" type="button" data-page-link>Link</button>
+          <button class="small-button" type="button" data-page-image>Choose image</button>
+          <button class="small-button" type="button" data-page-upload-image>Upload image</button>
+          <input id="page-image-upload" data-page-editor-upload type="file" accept=".jpg,.jpeg,.png,.webp,.svg,.gif,image/jpeg,image/png,image/webp,image/svg+xml,image/gif" hidden>
+          <button class="small-button" type="button" data-page-image-alt>Image alt text</button>
+          <span class="toolbar-separator"></span>
+          <label class="section-picker">Add section
+            <select id="section-template">
+              <option value="">Choose…</option>
+              <option value="hero">Hero banner</option>
+              <option value="text">Text</option>
+              <option value="image-text">Image and text</option>
+              <option value="products">Products</option>
+              <option value="faq">FAQs</option>
+              <option value="testimonials">Testimonials</option>
+              <option value="cta">Enquiry call-to-action</option>
+            </select>
+          </label>
+          <button class="small-button" type="button" data-section-move="up">Move up</button>
+          <button class="small-button" type="button" data-section-move="down">Move down</button>
+          <button class="small-button delete" type="button" data-section-remove>Delete section</button>
+        </div>
+        <div class="editor-help">Click text to edit it. Select an image before choosing or uploading a replacement; click where you want to insert a new image. Select a section before moving or deleting it.</div>
+      </div>
+      <iframe id="page-editor-frame" title="Editable page content" sandbox="allow-same-origin"></iframe>
+      <p id="page-dialog-error" class="error-message" role="alert"></p>
+      <div class="page-dialog-actions">
+        <a id="page-preview-link" class="button button-light" href="#" target="_blank" rel="noopener" hidden>Open preview</a>
+        <button id="page-dialog-cancel" class="button button-light" type="button">Cancel</button>
+        <button id="page-save-preview" class="button button-light" type="button">Save &amp; preview</button>
+        <button id="page-save" class="button button-primary" type="submit">Save page</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

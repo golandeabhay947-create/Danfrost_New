@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact - Danfrost</title>
+  <link rel="stylesheet" href="assets/css/contact.css">
+  <link rel="stylesheet" href="assets/css/responsive.css">
+    <link rel="stylesheet" href="./assets/css/header.css">
+  <script src="./assets/JS/form-handler-email.js" defer></script>
+  <!-- <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/css/header.css"> -->
+</head>
+
+<body>
+
+  <header class="main-header">
+    <div class="header-inner">
+        <div class="site-branding">
+            <a href="index.html" class="custom-logo-link">
+                <img src="./images/danfrost_header_logo.png" alt="Danfrost Logo" class="header-logo">
+            </a>
+        </div>
+
+        <button class="menu-toggle" aria-label="Toggle menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <nav class="site-navigation" aria-label="Main menu">
+            <ul class="menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="about.html">About</a></li>
+
+                <li class="has-dropdown">
+                    <a href="services.html">Products</a>
+                    <ul class="sub-menu">
+
+                        <!-- Drinking Water Solution -->
+                        <li class="has-dropdown">
+                            <a href="#">Drinking Water Solution</a>
+                            <ul class="sub-menu">
+                                <li><a href="reverse-osmosis.html" data-product="Reverse Osmosis">Reverse Osmosis</a></li>
+                                <li><a href="commercial-ro-plants.html" data-product="Commercial RO Plants">Commercial RO Plants</a></li>
+                                <li><a href="water-softener.html" data-product="Water Softener">Water Softener</a></li>
+                                <li><a href="domestic-ro.html" data-product="Domestic RO">Domestic RO</a></li>
+                                <li><a href="water-cooler.html" data-product="Water Cooler">Water Cooler</a></li>
+                                <li><a href="drinking-water-fountains.html" data-product="Drinking Water Fountains">Drinking Water Fountains</a></li>
+                            </ul>
+                        </li>
+
+                        <!-- Commercial Kitchen Solution -->
+                        <li class="has-dropdown">
+                            <a href="#">Commercial Kitchen Solution</a>
+                            <ul class="sub-menu">
+                                <li><a href="carrier.html" data-product="Carrier">Carrier</a></li>
+                                <li><a href="commercial-kitchen.html" data-product="Commercial Kitchen">Commercial Kitchen</a></li>
+                                <li><a href="electrolux.html" data-product="Electrolux">Electrolux</a></li>
+                                <li><a href="water-chiller.html" data-product="Water Chiller">Water Chiller</a></li>
+                                <li><a href="ice-cube-machine.html" data-product="Ice Cube Machine">Ice Cube Machine</a></li>
+                                <li><a href="softy-machine.html" data-product="Softy Machine">Softy Machine</a></li>
+                                <li><a href="freezer.html" data-product="Freezer">Freezer</a></li>
+                            </ul>
+                        </li>
+
+                        <!-- Spare Parts -->
+                        <li class="has-dropdown">
+                            <a href="#">Spare Parts</a>
+                            <ul class="sub-menu">
+                                <li><a href="domestic-ro-spares.html" data-product="Domestic RO Spares">Domestic RO Spares</a></li>
+                                <li><a href="hrn.html" data-product="HPN">HPN</a></li>
+                                <li><a href="ro-spares-parts.html" data-product="RO Spares Parts">RO Spares Parts</a></li>
+                                <li><a href="ice-machine.html" data-product="Ice Machine">Ice Machine</a></li>
+                                <li><a href="water-coolers.html" data-product="Water Coolers">Water Coolers</a></li>
+                                <li><a href="coffee-machine.html" data-product="Coffee Machine">Coffee Machine</a></li>
+                                <li><a href="dishwasher.html" data-product="Dishwasher">Dishwasher</a></li>
+                                <li><a href="conveyor-oven.html" data-product="Conveyor Oven">Conveyor Oven</a></li>
+                            </ul>
+                        </li>
+
+                        <!-- Hygiene -->
+                        <li class="has-dropdown">
+                            <a href="#">Hygiene</a>
+                            <ul class="sub-menu">
+                                <li><a href="fogger-machine.html" data-product="Fogger Machine">Fogger Machine</a></li>
+                                <li><a href="fogger-disinfection-machine.html" data-product="Fogger Disinfection Machine">Fogger Disinfection Machine</a></li>
+                                <li><a href="table-top-dishwasher.html" data-product="Table Top Dishwasher">Table Top Dishwasher</a></li>
+                            </ul>
+                        </li>
+
+                        <!-- Commercial Refrigeration -->
+                        <li class="has-dropdown">
+                            <a href="#">Commercial Refrigeration</a>
+                            <ul class="sub-menu">
+                                <li><a href="carrier.html" data-product="Carrier">Carrier</a></li>
+                                <li><a href="commercial-kitchen.html" data-product="Commercial Kitchen">Commercial Kitchen</a></li>
+                                <li><a href="electrolux.html" data-product="Electrolux">Electrolux</a></li>
+                                <li><a href="water-chiller.html" data-product="Water Chiller">Water Chiller</a></li>
+                                <li><a href="ice-cube-machine.html" data-product="Ice Cube Machine">Ice Cube Machine</a></li>
+                                <li><a href="softy-machine.html" data-product="Softy Machine">Softy Machine</a></li>
+                                <li><a href="freezer.html" data-product="Freezer">Freezer</a></li>
+                            </ul>
+                        </li>
+
+                    </ul>
+                </li>
+
+                <li><a href="contact.html">Contact</a></li>
+                <li class="btn-item">
+                    <button type="button" class="contact-btn" onclick="openPopup()">Get Enquiry</button>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<div id="contactPopup" class="popup">
+    <div class="popup-content">
+        <span class="close" onclick="closePopup()">&times;</span>
+        <div class="form-header">
+            <h2>Send Enquiry</h2>
+            <p>Please provide your details and our team will contact you shortly.</p>
+        </div>
+
+        <form id="enquiryForm" onsubmit="handleEnquirySubmit(event)">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" name="name" placeholder="Enter your name" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" name="email" placeholder="email@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="tel" name="phone" placeholder="+91 00000 00000" required>
+                </div>
+                <!-- OTP controls for phone verification -->
+                <div class="form-group otp-container">
+                    <button type="button" class="send-otp-btn">Send OTP</button>
+                    <div class="otp-section" style="display:none;">
+                        <input type="text" class="otp-input" name="otp" placeholder="Enter 4-digit OTP" maxlength="4" autocomplete="one-time-code">
+                        <button type="button" class="verify-otp-btn">Verify OTP</button>
+                        <button type="button" class="resend-otp-btn" style="display:none;">Resend OTP</button>
+                    </div>
+                    <span class="otp-status"></span>
+                    <input type="hidden" name="otp_hash" class="otp-hash-input" value="">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Product Interest</label>
+                <select name="product" id="productSelect" required>
+                    <option value="" disabled selected>Select a product...</option>
+                    <optgroup label="Drinking Water Solution">
+                        <option value="Reverse Osmosis">Reverse Osmosis</option>
+                        <option value="Commercial RO Plants">Commercial RO Plants</option>
+                        <option value="Water Softener">Water Softener</option>
+                        <option value="Domestic RO">Domestic RO</option>
+                        <option value="Water Cooler">Water Cooler</option>
+                        <option value="Drinking Water Fountains">Drinking Water Fountains</option>
+                    </optgroup>
+                    <optgroup label="Commercial Kitchen Solution">
+                        <option value="Carrier">Carrier</option>
+                        <option value="Commercial Kitchen">Commercial Kitchen</option>
+                        <option value="Electrolux">Electrolux</option>
+                        <option value="Water Chiller">Water Chiller</option>
+                        <option value="Ice Cube Machine">Ice Cube Machine</option>
+                        <option value="Softy Machine">Softy Machine</option>
+                        <option value="Freezer">Freezer</option>
+                    </optgroup>
+                    <optgroup label="Spare Parts">
+                        <option value="Domestic RO Spares">Domestic RO Spares</option>
+                        <option value="HPN">HPN</option>
+                        <option value="RO Spares Parts">RO Spares Parts</option>
+                        <option value="Ice Machine">Ice Machine</option>
+                        <option value="Water Coolers">Water Coolers</option>
+                        <option value="Coffee Machine">Coffee Machine</option>
+                        <option value="Dishwasher">Dishwasher</option>
+                        <option value="Conveyor Oven">Conveyor Oven</option>
+                    </optgroup>
+                    <optgroup label="Hygiene">
+                        <option value="Fogger Machine">Fogger Machine</option>
+                        <option value="Fogger Disinfection Machine">Fogger Disinfection Machine</option>
+                        <option value="Table Top Dishwasher">Table Top Dishwasher</option>
+                    </optgroup>
+                    <optgroup label="Commercial Refrigeration">
+                        <option value="Carrier">Carrier</option>
+                        <option value="Commercial Kitchen">Commercial Kitchen</option>
+                        <option value="Electrolux">Electrolux</option>
+                        <option value="Water Chiller">Water Chiller</option>
+                        <option value="Ice Cube Machine">Ice Cube Machine</option>
+                        <option value="Softy Machine">Softy Machine</option>
+                        <option value="Freezer">Freezer</option>
+                    </optgroup>
+                    <optgroup label="Other">
+                        <option value="Other">Other Enquiry</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Message</label>
+                <textarea name="message" placeholder="How can we help you?" rows="3" required></textarea>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">
+                Send Message
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    /** * POPUP LOGIC
+     */
+    function openPopup() {
+        const popup = document.getElementById("contactPopup");
+        popup.style.display = "block";
+        document.body.style.overflow = "hidden";
+    }
+
+    function closePopup() {
+        const popup = document.getElementById("contactPopup");
+        popup.style.display = "none";
+        document.body.style.overflow = "";
+    }
+
+    // Close on background click
+    window.onclick = function(event) {
+        const popup = document.getElementById("contactPopup");
+        if (event.target == popup) closePopup();
+    }
+
+    /** * FORM SUBMISSION LOGIC
+     */
+    function handleEnquirySubmit(event) {
+        event.preventDefault();
+        const form = event.target;
+        if (form.dataset.otpVerified !== 'true') {
+            alert('Please verify your mobile number with the OTP before submitting');
+            return false;
+        }
+        const btn = document.getElementById("submitBtn");
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Processing...';
+        setTimeout(() => {
+            alert("Success! Your enquiry has been received. We will get back to you within 24 hours.");
+            btn.disabled = false;
+            btn.innerHTML = "Send Message";
+            event.target.reset();
+            event.target.dataset.otpVerified = 'false';
+            closePopup();
+        }, 1500);
+        return false;
+    }
+
+    /** * OTP LOGIC — Enquiry Popup Only
+     */
+    (function() {
+        var currentOtp = '';
+
+        function initOtp() {
+            var enquiryForm   = document.getElementById('enquiryForm');
+            if (!enquiryForm || enquiryForm.dataset.otpReady) return;
+            enquiryForm.dataset.otpReady = 'true';
+
+            var sendOtpBtn    = enquiryForm.querySelector('.send-otp-btn');
+            var otpSection    = enquiryForm.querySelector('.otp-section');
+            var otpInput      = enquiryForm.querySelector('.otp-input');
+            var verifyOtpBtn  = enquiryForm.querySelector('.verify-otp-btn');
+            var resendOtpBtn  = enquiryForm.querySelector('.resend-otp-btn');
+            var otpStatus     = enquiryForm.querySelector('.otp-status');
+            var phoneInput    = enquiryForm.querySelector('input[name="phone"]');
+
+            function setStatus(msg, color) {
+                otpStatus.textContent = msg;
+                otpStatus.style.color = color;
+            }
+
+            function resetToSendState() {
+                currentOtp = '';
+                otpSection.style.display      = 'none';
+                sendOtpBtn.style.display      = '';
+                sendOtpBtn.disabled           = false;
+                sendOtpBtn.textContent        = 'Send OTP';
+                resendOtpBtn.style.display    = 'none';
+                verifyOtpBtn.disabled         = false;
+                verifyOtpBtn.textContent      = 'Verify OTP';
+                verifyOtpBtn.style.background = '';
+                otpInput.value                = '';
+                setStatus('', '');
+                enquiryForm.dataset.otpVerified = 'false';
+            }
+
+            function doSendOtp() {
+                var phone  = phoneInput ? phoneInput.value.trim() : '';
+                var digits = phone.replace(/[^0-9]/g, '').slice(-10);
+                if (digits.length !== 10) {
+                    setStatus('Enter a valid 10-digit number', '#e53e3e');
+                    return;
+                }
+
+                sendOtpBtn.disabled    = true;
+                sendOtpBtn.textContent = 'Sending...';
+                resendOtpBtn.disabled  = true;
+                setStatus('', '');
+
+                currentOtp = String(Math.floor(1000 + Math.random() * 9000));
+
+                fetch('./send-otp.php?number=' + digits + '&message=' + encodeURIComponent(currentOtp))
+                    .then(function(res) { return res.json(); })
+                    .then(function(data) {
+                        if (data && data.success) {
+                            sendOtpBtn.style.display   = 'none';
+                            otpSection.style.display   = 'flex';
+                            resendOtpBtn.style.display = 'inline-block';
+                            resendOtpBtn.disabled      = false;
+                            otpInput.value             = '';
+                            otpInput.focus();
+                            setStatus('OTP sent to ' + phone, '#38a169');
+                        } else {
+                            throw new Error('failed');
+                        }
+                    })
+                    .catch(function() {
+                        currentOtp = '';
+                        sendOtpBtn.disabled    = false;
+                        sendOtpBtn.textContent = 'Send OTP';
+                        resendOtpBtn.disabled  = false;
+                        setStatus('Failed to send OTP. Please retry.', '#e53e3e');
+                    });
+            }
+
+            sendOtpBtn.addEventListener('click', doSendOtp);
+
+            resendOtpBtn.addEventListener('click', function() {
+                verifyOtpBtn.disabled         = false;
+                verifyOtpBtn.textContent      = 'Verify OTP';
+                verifyOtpBtn.style.background = '';
+                enquiryForm.dataset.otpVerified = 'false';
+                doSendOtp();
+            });
+
+            verifyOtpBtn.addEventListener('click', function() {
+                var entered = otpInput ? otpInput.value.trim() : '';
+                if (!currentOtp) {
+                    setStatus('Send OTP first', '#e53e3e');
+                    return;
+                }
+                if (entered.length !== 4) {
+                    setStatus('Enter the 4-digit OTP', '#e53e3e');
+                    return;
+                }
+                if (entered === currentOtp) {
+                    setStatus('Mobile verified!', '#38a169');
+                    verifyOtpBtn.disabled         = true;
+                    verifyOtpBtn.textContent      = 'Verified';
+                    verifyOtpBtn.style.background = '#38a169';
+                    resendOtpBtn.style.display    = 'none';
+                    enquiryForm.dataset.otpVerified = 'true';
+                } else {
+                    otpInput.value = '';
+                    otpInput.focus();
+                    setStatus('Incorrect OTP. Try again or resend.', '#e53e3e');
+                }
+            });
+
+            // Reset everything when phone number changes
+            phoneInput && phoneInput.addEventListener('input', resetToSendState);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initOtp);
+        } else {
+            initOtp();
+        }
+    })();
+
+    /** * OTP LOGIC — Contact Form
+     */
+    (function() {
+        var currentOtp = '';
+
+        function initContactOtp() {
+            var contactForm   = document.getElementById('contactForm');
+            if (!contactForm || contactForm.dataset.otpReady) return;
+            contactForm.dataset.otpReady = 'true';
+
+            var sendOtpBtn    = contactForm.querySelector('.send-otp-btn');
+            var otpSection    = contactForm.querySelector('.otp-section');
+            var otpInput      = contactForm.querySelector('.otp-input');
+            var verifyOtpBtn  = contactForm.querySelector('.verify-otp-btn');
+            var resendOtpBtn  = contactForm.querySelector('.resend-otp-btn');
+            var otpStatus     = contactForm.querySelector('.otp-status');
+            var phoneInput    = contactForm.querySelector('input[name="phone"]');
+
+            function setStatus(msg, color) {
+                otpStatus.textContent = msg;
+                otpStatus.style.color = color;
+            }
+
+            function resetToSendState() {
+                currentOtp = '';
+                otpSection.style.display      = 'none';
+                sendOtpBtn.style.display      = '';
+                sendOtpBtn.disabled           = false;
+                sendOtpBtn.textContent        = 'Send OTP';
+                resendOtpBtn.style.display    = 'none';
+                verifyOtpBtn.disabled         = false;
+                verifyOtpBtn.textContent      = 'Verify OTP';
+                verifyOtpBtn.style.background = '';
+                otpInput.value                = '';
+                setStatus('', '');
+                contactForm.dataset.otpVerified = 'false';
+            }
+
+            function doSendOtp() {
+                var phone  = phoneInput ? phoneInput.value.trim() : '';
+                var digits = phone.replace(/[^0-9]/g, '').slice(-10);
+                if (digits.length !== 10) {
+                    setStatus('Enter a valid 10-digit number', '#e53e3e');
+                    return;
+                }
+
+                sendOtpBtn.disabled    = true;
+                sendOtpBtn.textContent = 'Sending...';
+                resendOtpBtn.disabled  = true;
+                setStatus('', '');
+
+                currentOtp = String(Math.floor(1000 + Math.random() * 9000));
+
+                fetch('./send-otp.php?number=' + digits + '&message=' + encodeURIComponent(currentOtp))
+                    .then(function(res) { return res.json(); })
+                    .then(function(data) {
+                        if (data && data.success) {
+                            sendOtpBtn.style.display   = 'none';
+                            otpSection.style.display   = 'flex';
+                            resendOtpBtn.style.display = 'inline-block';
+                            resendOtpBtn.disabled      = false;
+                            otpInput.value             = '';
+                            otpInput.focus();
+                            setStatus('OTP sent to ' + phone, '#38a169');
+                        } else {
+                            throw new Error('failed');
+                        }
+                    })
+                    .catch(function() {
+                        currentOtp = '';
+                        sendOtpBtn.disabled    = false;
+                        sendOtpBtn.textContent = 'Send OTP';
+                        resendOtpBtn.disabled  = false;
+                        setStatus('Failed to send OTP. Please retry.', '#e53e3e');
+                    });
+            }
+
+            sendOtpBtn.addEventListener('click', doSendOtp);
+
+            resendOtpBtn.addEventListener('click', function() {
+                verifyOtpBtn.disabled         = false;
+                verifyOtpBtn.textContent      = 'Verify OTP';
+                verifyOtpBtn.style.background = '';
+                contactForm.dataset.otpVerified = 'false';
+                doSendOtp();
+            });
+
+            verifyOtpBtn.addEventListener('click', function() {
+                var entered = otpInput ? otpInput.value.trim() : '';
+                if (!currentOtp) {
+                    setStatus('Send OTP first', '#e53e3e');
+                    return;
+                }
+                if (entered.length !== 4) {
+                    setStatus('Enter the 4-digit OTP', '#e53e3e');
+                    return;
+                }
+                if (entered === currentOtp) {
+                    setStatus('Mobile verified!', '#38a169');
+                    verifyOtpBtn.disabled         = true;
+                    verifyOtpBtn.textContent      = 'Verified';
+                    verifyOtpBtn.style.background = '#38a169';
+                    resendOtpBtn.style.display    = 'none';
+                    contactForm.dataset.otpVerified = 'true';
+                } else {
+                    otpInput.value = '';
+                    otpInput.focus();
+                    setStatus('Incorrect OTP. Try again or resend.', '#e53e3e');
+                }
+            });
+
+            // Reset everything when phone number changes
+            phoneInput && phoneInput.addEventListener('input', resetToSendState);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initContactOtp);
+        } else {
+            initContactOtp();
+        }
+    })();
+
+    /** * CONTACT FORM SUBMISSION LOGIC
+     */
+    function handleContactSubmit(event) {
+        event.preventDefault();
+        var form = event.target;
+        if (form.dataset.otpVerified !== 'true') {
+            alert('Please verify your mobile number with the OTP before submitting');
+            return false;
+        }
+        var btn = document.getElementById('contactSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+        
+        // Collect form data and submit via form-handler-email.js
+        var formData = {
+            name: form.querySelector('input[name="name"]').value,
+            email: form.querySelector('input[name="email"]').value,
+            phone: form.querySelector('input[name="phone"]').value,
+            message: form.querySelector('textarea[name="message"]').value
+        };
+        
+        fetch('./send-email.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data && data.success) {
+                window.location.href = './thank-you.html';
+            } else {
+                alert('Failed to send message. Please try again.');
+                btn.disabled = false;
+                btn.textContent = 'Send Message';
+            }
+        })
+        .catch(function() {
+            alert('Failed to send message. Please try again.');
+            btn.disabled = false;
+            btn.textContent = 'Send Message';
+        });
+        
+        return false;
+    }
+
+    /** * MOBILE NAVIGATION LOGIC
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggle   = document.querySelector('.menu-toggle');
+        const nav      = document.querySelector('.site-navigation');
+        const menuList = document.querySelector('.menu');
+
+        // ── Toggle Main Menu (hamburger) ──
+        toggle.addEventListener('click', () => {
+            const isOpen = menuList.classList.toggle('show');
+            toggle.classList.toggle('is-open', isOpen);
+            nav.classList.toggle('active', isOpen);
+        });
+
+        // ── Mobile Dropdown Clicks (accordion) ──
+        document.querySelectorAll('.has-dropdown > a').forEach(link => {
+            link.addEventListener('click', (e) => {
+                if (window.innerWidth <= 992) {
+                    e.preventDefault();
+                    const parent  = link.parentElement;
+                    const subMenu = link.nextElementSibling;
+                    parent.classList.toggle('open');
+                    if (subMenu) {
+                        subMenu.style.display =
+                            subMenu.style.display === 'block' ? 'none' : 'block';
+                    }
+                }
+            });
+        });
+
+        // ── Close nav helper ──
+        function closeNav() {
+            menuList.classList.remove('show');
+            nav.classList.remove('active');
+            toggle.classList.remove('is-open');
+        }
+
+        // ── Close mobile nav only when a leaf page link is clicked ──
+        document.querySelectorAll('.site-navigation a[href]').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth <= 992) {
+                    // Skip dropdown toggles — they expand submenus, not navigate
+                    if (link.parentElement.classList.contains('has-dropdown')) return;
+                    closeNav();
+                }
+            });
+        });
+    });
+</script>
+
+  <main>
+    <section class="contact-banner">
+      <img src="images/contact_banner.png" alt="Contact Us Banner">
+    </section>
+
+    <section class="contact-section">
+      <!-- LEFT : ADDRESS -->
+     <div class="contact-left">
+  <h3>Get in Touch</h3>
+  
+  <div class="contact-item">
+    <p class="company">Danfrost Private Limited</p>
+    <p>B 114, Mohammadpur</p>
+    <p>New Delhi – 110066, Delhi, India</p>
+  </div>
+
+  <hr style="border: 0; border-top: 1px solid var(--border-light); margin: 25px 0;">
+
+  <h3 class="call-title">Support & Sales</h3>
+  <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 8px;">Direct Line / WhatsApp:</p>
+  <a href="https://wa.me/919811308829" class="phone" target="_blank">
+    9811308829
+  </a>
+
+  <div style="margin-top: 30px;">
+    <h3 class="call-title" style="margin-top: 0;">Email Us</h3>
+    <a href="mailto:rohtash@danfrost.in" style="text-decoration: none; color: var(--primary); font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 20px;">✉️</span> rohtash@danfrost.in
+    </a>
+  </div>
+</div>
+      <!-- RIGHT : FORM -->
+      <div class="contact-form-card">
+        <h2>Send Us A Message</h2>
+        <form id="contactForm" onsubmit="handleContactSubmit(event)">
+          <div class="row">
+            <input type="text" name="name" placeholder="Full Name" required>
+          </div>
+          <input type="tel" name="phone" placeholder="Mobile Number" required>
+          <!-- OTP controls for phone verification -->
+          <div class="otp-container">
+            <button type="button" class="send-otp-btn">Send OTP</button>
+            <div class="otp-section" style="display:none;">
+              <input type="text" class="otp-input" name="otp" placeholder="Enter 4-digit OTP" maxlength="4" autocomplete="one-time-code">
+              <button type="button" class="verify-otp-btn">Verify OTP</button>
+              <button type="button" class="resend-otp-btn" style="display:none;">Resend OTP</button>
+            </div>
+            <span class="otp-status"></span>
+          </div>
+          <input type="email" name="email" placeholder="Email Address" required>
+          <textarea name="message" placeholder="Your Message" required></textarea>
+          <button type="submit" id="contactSubmitBtn">Send Message</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="cta-section">
+      <div class="cta-wrapper">
+        <div class="cta-image">
+          <img src="images/contact_1.png" alt="RO Service">
+        </div>
+
+        <div class="cta-content">
+          <h2>Contact Danfrost Now for Reliable<br>RO & Kitchen Solutions!</h2>
+<a href="https://wa.me/919811308829?text=Hello%20Danfrost%20Team,%20I%20am%20interested%20in%20your%20RO%20and%20Kitchen%20solutions." 
+         class="cta-btn" 
+         target="_blank">
+         Contact Us on WhatsApp
+      </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <style>
+        /* 2. FOOTER STYLES */
+        .main-footer * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .main-footer {
+            background: linear-gradient(135deg, #0078B8 0%, #005682 100%);
+            /* Danfrost Blue */
+            color: #ffffff;
+            padding-top: 70px;
+            font-size: 15px;
+            line-height: 1.6;
+            width: 100%;
+            position: relative;
+        }
+
+        /* Wrapper Grid */
+        .footer-wrapper {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: grid;
+            /* Responsive Grid: Brand | Quick Links | Product 1 | Product 2 | Contact */
+            grid-template-columns: 1.5fr 0.8fr 1fr 1fr 1.2fr;
+            gap: 40px;
+        }
+
+        /* Common Column Styles */
+        .footer-col {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .footer-col h3 {
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 25px;
+            position: relative;
+            padding-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .footer-col h3::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 40px;
+            height: 3px;
+            background: #6ec1e4;
+            /* Light Blue Accent */
+            border-radius: 2px;
+        }
+
+        /* Brand Column */
+        .footer-brand img {
+            width: 160px;
+            height: auto;
+            margin-bottom: 20px;
+            filter: brightness(0) invert(1);
+            /* Forces logo to be white */
+        }
+
+        .footer-brand p {
+            color: #e0f2fa;
+            font-size: 14px;
+            margin-bottom: 25px;
+            opacity: 0.9;
+        }
+
+        /* Social Icons */
+        .social-links {
+            /* display: flex;
+            gap: 12px; */
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .social-links a {
+            /* width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            color: #fff;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-size: 16px; */
+            /* Icon size */
+
+            width: 42px;
+            height: 42px;
+            background: #ffffff;
+            /* solid blue */
+            color: #0b5ed7;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+
+        .social-links a:hover {
+            /* background: #fff;
+            color: #0078B8;
+            transform: translateY(-3px); */
+
+            background: #084298;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(11, 94, 215, 0.45);
+        }
+
+        .social-links i {
+            line-height: 1;
+        }
+
+        /* Links Lists */
+        .footer-col ul {
+            list-style: none;
+        }
+
+        .footer-col ul li {
+            margin-bottom: 12px;
+        }
+
+        .footer-col ul li a {
+            color: #e0f2fa;
+            text-decoration: none;
+            font-size: 14px;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .footer-col ul li a:hover {
+            color: #ffffff;
+            transform: translateX(5px);
+        }
+
+        /* Quick Links Bold */
+        .quick-links li a {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        /* Contact Info */
+        .contact-info p {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 18px;
+            color: #e0f2fa;
+            font-size: 14px;
+        }
+
+        .contact-info i {
+            color: #6ec1e4;
+            font-size: 16px;
+            margin-top: 5px;
+            /* Align icon with text */
+        }
+
+        .contact-info a {
+            color: #e0f2fa;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .contact-info a:hover {
+            color: #fff;
+            text-decoration: underline;
+        }
+
+        /* Bottom Copyright */
+        .footer-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 60px;
+            padding: 25px 20px;
+            text-align: center;
+            font-size: 13px;
+            color: #b3def5;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        /* ================= RESPONSIVE ================= */
+        @media (max-width: 1024px) {
+            .footer-wrapper {
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 30px;
+            }
+
+            .footer-brand {
+                grid-column: 1 / -1;
+                /* Full width */
+                text-align: center;
+                align-items: center;
+            }
+
+            .social-links {
+                justify-content: center;
+            }
+
+            .footer-col h3 {
+                text-align: center;
+            }
+
+            .footer-col h3::after {
+                left: 50%;
+                transform: translateX(-50%);
+            }
+
+            .footer-col ul {
+                text-align: center;
+            }
+
+            .footer-col ul li a {
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .footer-wrapper {
+                grid-template-columns: 1fr;
+                /* Single column */
+                text-align: center;
+                gap: 40px;
+            }
+
+            .contact-info p {
+                justify-content: center;
+            }
+        }
+    </style>
+<footer class="main-footer">
+        <div class="footer-wrapper">
+
+            <div class="footer-col footer-brand">
+                <a href="index.html">
+                    <img src="./images/Danfrost-footer-logo.png" alt="Danfrost Logo">
+                </a>
+                <p>
+                    Danfrost Private Limited is India’s trusted manufacturer of RO plants,
+                    commercial kitchen equipment, and hygiene solutions.
+                    Engineering purity and performance since 2005.
+                </p>
+                <div class="social-links">
+                    <a href="https://www.facebook.com/danfrostindia" aria-label="Facebook" title="Facebook">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+                            xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path
+                                d="M22 12.07C22 6.48 17.52 2 11.93 2S2 6.48 2 12.07c0 5.02 3.66 9.18 8.44 9.93v-7.03H8.9v-2.9h1.54V9.42c0-1.52.9-2.36 2.28-2.36.66 0 1.35.12 1.35.12v1.48h-.76c-.75 0-.98.47-.98.95v1.15h1.67l-.27 2.9h-1.4v7.03C18.34 21.25 22 17.09 22 12.07z" />
+                        </svg>
+                    </a>
+
+                    <a href="https://www.instagram.com/DanfrostIndia/" aria-label="Instagram" title="Instagram">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
+                            aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="1.5"
+                                fill="none" />
+                            <path d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" stroke="currentColor" stroke-width="1.5"
+                                fill="none" />
+                            <circle cx="17.5" cy="6.5" r="0.75" fill="currentColor" />
+                        </svg>
+                    </a>
+
+                    <a href="https://x.com/DanfrostIndia" aria-label="X (Twitter)" title="X">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+                            xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path
+                                d="M22 5.92c-.66.3-1.37.5-2.12.59.76-.46 1.34-1.19 1.61-2.06-.71.42-1.5.72-2.34.88a3.7 3.7 0 00-6.3 3.37A10.5 10.5 0 013 4.87a3.7 3.7 0 001.15 4.93c-.6-.02-1.17-.18-1.66-.45v.05c0 1.8 1.28 3.3 2.98 3.64-.53.14-1.09.16-1.66.06.47 1.47 1.83 2.53 3.45 2.56A7.44 7.44 0 013 19.54a10.5 10.5 0 005.68 1.66c6.82 0 10.55-5.65 10.55-10.55v-.48c.72-.52 1.27-1.17 1.74-1.89-.63.28-1.3.47-2 .56z" />
+                        </svg>
+                    </a>
+
+                    <a href="https://www.linkedin.com/in/rohtash-singh-841746192/" aria-label="LinkedIn"
+                        title="LinkedIn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+                            xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path
+                                d="M4.98 3.5a2.5 2.5 0 11-.002 5.002A2.5 2.5 0 014.98 3.5zM3 9h4v12H3zM9 9h3.8v1.6h.1c.5-.95 1.72-1.95 3.53-1.95 3.78 0 4.48 2.49 4.48 5.72V21h-4v-5.1c0-1.21-.02-2.76-1.68-2.76-1.68 0-1.94 1.31-1.94 2.66V21H9z" />
+                        </svg>
+                    </a>
+
+                    <a href="https://www.youtube.com/@DanfrostIndia" aria-label="YouTube" title="YouTube">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+                            xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path
+                                d="M21.582,6.186c-0.23-0.86-0.908-1.538-1.768-1.768C18.254,4,12,4,12,4S5.746,4,4.186,4.418 c-0.86,0.23-1.538,0.908-1.768,1.768C2,7.746,2,12,2,12s0,4.254,0.418,5.814c0.23,0.86,0.908,1.538,1.768,1.768 C5.746,20,12,20,12,20s6.254,0,7.814-0.418c0.86-0.23,1.538-0.908,1.768-1.768C22,16.254,22,12,22,12S22,7.746,21.582,6.186z M10,15.464V8.536L16,12L10,15.464z" />
+                        </svg>
+                    </a>
+                </div>
+
+            </div>
+
+            <div class="footer-col">
+                <h3>Main Pages</h3>
+                <ul class="quick-links">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="about.html">About Us</a></li>
+                    <li><a href="services.html">Products</a></li>
+                    <li><a href="contact.html">Contact Us</a></li>
+                    <li><a href="#" onclick="if(window.openPopup) { window.openPopup(); return false; }">Enquiry Now</a>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h3>Drinking Water</h3>
+                <ul>
+                    <li><a href="reverse-osmosis.html">Reverse Osmosis</a></li>
+                    <li><a href="commercial-ro-plants.html">Commercial RO Plants</a></li>
+                    <li><a href="water-softener.html">Water Softeners</a></li>
+                    <li><a href="water-cooler.html">Water Coolers</a></li>
+                    <li><a href="drinking-water-fountains.html">Water Fountains</a></li>
+                    <li><a href="domestic-ro-spares.html">RO Spare Parts</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h3>Kitchen & Hygiene</h3>
+                <ul>
+                    <li><a href="commercial-kitchen.html">Commercial Kitchens</a></li>
+                    <li><a href="ice-cube-machine.html">Ice Cube Machines</a></li>
+                    <li><a href="dishwasher.html">Dishwashers</a></li>
+                    <li><a href="freezer.html">Commercial Freezers</a></li>
+                    <li><a href="fogger-machine.html">Fogger Machines</a></li>
+                    <li><a href="table-top-dishwasher.html">Table Top Dishwasher</a></li>
+                </ul>
+
+            </div>
+
+            <!-- <div class="footer-col">
+            <h3>Contact Us</h3>
+            <div class="contact-info">
+                <p>
+                    <i class="fa-solid fa-location-dot"></i>
+                    <span>B-114, Mohammadpur,<br>New Delhi 110066, India</span>
+                </p>
+                <p>
+                    <i class="fa-solid fa-phone"></i>
+                    <a href="tel:9811308829"> 9811308829</a>
+                </p>
+                <p>
+                    <i class="fa-solid fa-envelope"></i>
+                    <a href="mailto:info@danfrost.com">info@danfrost.com</a>
+                </p>
+                <p>
+                    <i class="fa-solid fa-clock"></i>
+                    <span>Mon - Sat: 9:00 AM - 7:00 PM</span>
+                </p>
+            </div>
+        </div> -->
+
+            <div class="footer-col">
+                <h3>Contact Us</h3>
+                <div class="contact-info">
+                    <p>
+                        <!-- old: <i class="fa-solid fa-location-dot"></i> -->
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+                            xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path
+                                d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1112 6a2.5 2.5 0 010 5.5z" />
+                        </svg>
+                        <span>B-114, Mohammadpur,<br>New Delhi 110066, India</span>
+                    </p>
+
+                    <p>
+                        <!-- old: <i class="fa-solid fa-phone"></i> -->
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+                            xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path
+                                d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.11-.21c1.21.48 2.53.74 3.9.74a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.37.26 2.69.74 3.9a1 1 0 01-.22 1.11l-2.4 2.78z" />
+                        </svg>
+                        <a href="tel:9811308829"> 9811308829</a>
+                    </p>
+                    <p>
+                        <!-- old: <i class="fa-solid fa-envelope"></i> -->
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+                            xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path
+                                d="M20 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
+                        </svg>
+                        <a href="mailto:rohtash@danfrost.in">rohtash@danfrost.in</a>
+                    </p>
+                    <p>
+                        <!-- old: <i class="fa-solid fa-clock"></i> -->
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+                            xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M12 2a10 10 0 1010 10A10.011 10.011 0 0012 2zm1 11.5H11V7h2z" />
+                        </svg>
+                        <span>Mon - Sat: 9:00 AM - 7:00 PM</span>
+                    </p>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            &copy; 2025 Danfrost Private Limited. All Rights Reserved.
+        </div>
+    </footer>
+  
+</body>
+
+</html>

@@ -1,0 +1,317 @@
+/* SERVICES PAGE STYLES */
+
+.hero-image-section {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    background: #000;
+}
+
+.hero-image {
+    width: 100%;
+    height: auto;
+    display: block;
+    opacity: 0.85;
+    transition: transform 1s;
+}
+
+.hero-image-section:hover .hero-image {
+    transform: scale(1.05);
+}
+
+/* HELP SECTION */
+.help-section {
+    padding: 100px 5%;
+    max-width: 1400px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.help-section h2 {
+    font-size: 3.2rem;
+    font-weight: 800;
+    margin-bottom: 60px;
+    color: #0b1220;
+    letter-spacing: -1.5px;
+}
+
+.help-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 40px;
+}
+
+.card {
+    background: #ffffff;
+    padding: 60px 45px;
+    border-radius: 40px;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.03);
+    border: 1px solid #f0f4f8;
+    transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+}
+
+.card:hover {
+    transform: translateY(-20px);
+    box-shadow: 0 40px 80px rgba(0, 120, 184, 0.15);
+    border-color: #0078B8;
+}
+
+.card img {
+    width: 100%;
+    height: 350px;
+    object-fit: cover;
+    margin-bottom: 35px;
+    display: block;
+    border-radius: 30px;
+    transition: 0.6s cubic-bezier(0.165, 0.84, 0.44, 1);
+    box-shadow: 0 15px 45px rgba(0,0,0,0.1);
+}
+
+.card:hover img {
+    transform: scale(1.02);
+}
+
+.card h3 {
+    font-size: 32px;
+    font-weight: 800;
+    margin-bottom: 25px;
+    color: #0b1220;
+    letter-spacing: -1px;
+}
+
+.card p {
+    font-size: 17px;
+    line-height: 1.9;
+    color: #5b6770;
+    text-align: justify;
+    margin-bottom: 0;
+}
+
+/* SOLUTIONS SECTION */
+.solutions-section {
+    padding: 150px 5%;
+    background: #f8fbff;
+    position: relative;
+}
+
+.solutions-grid {
+    max-width: 1500px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+    gap: 60px;
+}
+
+.solution-card {
+    background: #fff;
+    padding: 40px;
+    border-radius: 50px;
+    border: 1px solid #eef2f6;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.02);
+    transition: 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+    display: flex;
+    flex-direction: column;
+}
+
+.solution-card:hover {
+    transform: translateY(-15px);
+    box-shadow: 0 40px 100px rgba(0, 120, 184, 0.12);
+}
+
+.solution-card img {
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+    border-radius: 40px;
+    margin-bottom: 35px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+}
+
+.solution-card h3 {
+    margin-bottom: 20px;
+    color: #0b1220;
+    font-size: 30px;
+    font-weight: 800;
+}
+
+.solution-card p {
+    color: #5b6770;
+    font-size: 17px;
+    line-height: 1.8;
+}
+
+/* CTA */
+.cta {
+    text-align: center;
+    padding: 80px 0 0;
+}
+
+.cta-btn {
+    display: inline-block;
+    padding: 22px 60px;
+    background: #0078B8;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 20px;
+    border-radius: 100px;
+    transition: 0.5s;
+    box-shadow: 0 20px 40px rgba(0, 120, 184, 0.3);
+}
+
+.cta-btn:hover {
+    background: #005f91;
+    transform: translateY(-8px);
+    box-shadow: 0 30px 60px rgba(0, 120, 184, 0.4);
+}
+
+/* CONTACT HERO */
+.contact-hero {
+    padding: 120px 5%;
+    background: #ffffff;
+}
+
+.contact-wrapper {
+    max-width: 1300px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 100px;
+    background: #fdfdff;
+    padding: 80px;
+    border-radius: 50px;
+    border: 1px solid #f0f4f8;
+}
+
+.contact-image {
+    flex: 1;
+}
+
+.contact-image img {
+    width: 100%;
+    border-radius: 40px;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.15);
+}
+
+.contact-content {
+    flex: 1;
+}
+
+.contact-content h2 {
+    font-size: 48px;
+    line-height: 1.15;
+    font-weight: 800;
+    margin-bottom: 45px;
+    color: #0b1220;
+    letter-spacing: -2px;
+}
+
+.contact-btn {
+    display: inline-block;
+    padding: 22px 60px;
+    background: #0078B8;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 20px;
+    border-radius: 20px;
+    transition: 0.4s;
+    box-shadow: 0 15px 35px rgba(0, 120, 184, 0.2);
+}
+
+.contact-btn:hover {
+    background: #005f91;
+    transform: translateY(-8px);
+    box-shadow: 0 25px 50px rgba(0, 120, 184, 0.3);
+}
+
+/* RESPONSIVE */
+@media (max-width: 1200px) {
+    .contact-wrapper {
+        flex-direction: column;
+        text-align: center;
+        padding: 50px;
+        gap: 60px;
+    }
+    .solutions-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .help-section {
+        padding: 60px 5%;
+    }
+    .help-section h2 {
+        font-size: 2rem;
+        margin-bottom: 30px;
+    }
+    .help-cards {
+        grid-template-columns: 1fr;
+    }
+    .card h3 {
+        font-size: 22px;
+    }
+    .card img {
+        height: 220px;
+    }
+    .solutions-section {
+        padding: 60px 5%;
+    }
+    .solution-card img {
+        height: 250px;
+    }
+    .solution-card h3 {
+        font-size: 22px;
+    }
+    .contact-content h2 {
+        font-size: 34px;
+    }
+    .contact-wrapper {
+        padding: 40px 30px;
+        gap: 40px;
+    }
+    .cta-btn, .contact-btn {
+        padding: 16px 36px;
+        font-size: 17px;
+    }
+}
+
+@media (max-width: 480px) {
+    .help-section h2 {
+        font-size: 1.6rem;
+        letter-spacing: -0.5px;
+    }
+    .card {
+        padding: 35px 22px;
+        border-radius: 24px;
+    }
+    .card h3 {
+        font-size: 18px;
+    }
+    .card img {
+        height: 180px;
+    }
+    .solutions-section {
+        padding: 40px 5%;
+    }
+    .solution-card {
+        padding: 25px;
+        border-radius: 28px;
+    }
+    .contact-wrapper {
+        padding: 25px 18px;
+        border-radius: 24px;
+    }
+    .contact-content h2 {
+        font-size: 24px;
+        letter-spacing: -1px;
+    }
+    .cta-btn, .contact-btn {
+        padding: 14px 28px;
+        font-size: 15px;
+    }
+}

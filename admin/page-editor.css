@@ -1,0 +1,8 @@
+* { box-sizing: border-box; }
+html { color: #263648; background: #ffffff; font: 16px/1.6 "Segoe UI", Arial, sans-serif; }
+body { max-width: 1180px; min-height: 100vh; margin: 0 auto; padding: 24px; outline: none; }
+body:focus { outline: none; }
+#page-edit-content .main-header { position: static !important; }
+.cms-editor-selected { outline: 3px solid #1769aa !important; outline-offset: 3px; }
+.cms-page-content > .cms-block, section { cursor: pointer; }
+@media (max-width: 680px) { body { padding: 12px; } }

@@ -1,0 +1,17 @@
+RewriteEngine On
+
+# ── 1. Redirect /index.html to root /
+RewriteRule ^index\.html$ / [R=301,L]
+
+# ── 2. Redirect any /page.html to /page  (skip real asset extensions)
+RewriteCond %{REQUEST_URI} \.html$
+RewriteRule ^([^/]+)\.html$ /$1 [R=301,L]
+
+# ── 3. Serve clean URL /page as /page.html  (only when the file isn't already present)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} !\.[^/]+$
+RewriteRule ^(.+)$ $1.html [L]
+
+# ── 4. Serve / as index.html
+DirectoryIndex index.html

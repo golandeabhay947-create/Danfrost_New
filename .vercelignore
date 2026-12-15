@@ -1,0 +1,7 @@
+dev-server.js
+.env.local
+.env.local.example
+supabase/
+*.php
+.htaccess
+*.log

@@ -1,0 +1,144 @@
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins', sans-serif;
+}
+
+/* Page background */
+body{
+    background: linear-gradient(135deg, #e8f4ff, #ffffff);
+    min-height:100vh;
+}
+
+/* Center area between header and footer */
+.page-wrapper{
+    min-height:calc(100vh - 200px);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:60px 20px;
+}
+
+/* Container */
+.thankyou-container{
+    width:100%;
+    display:flex;
+    justify-content:center;
+}
+
+/* Card */
+.thankyou-card{
+    max-width:520px;
+    background:#ffffff;
+    padding:50px 40px;
+    border-radius:20px;
+    box-shadow:0 25px 60px rgba(0, 120, 255, 0.15);
+    text-align:center;
+    animation:fadeIn 1.2s ease;
+}
+
+/* Check icon */
+.icon{
+    width:90px;
+    height:90px;
+    background:#dff1ff;
+    color:#007bff;
+    font-size:48px;
+    font-weight:700;
+    border-radius:50%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    margin:0 auto 25px;
+    box-shadow:0 8px 20px rgba(0, 123, 255, 0.25);
+}
+
+/* Title */
+.thankyou-card h1{
+    font-size:2.6rem;
+    color:#007bff;
+    margin-bottom:15px;
+}
+
+/* Lead text */
+.lead{
+    font-size:1.15rem;
+    font-weight:500;
+    color:#007bff;
+    margin-bottom:10px;
+}
+
+/* Message */
+.message{
+    font-size:1rem;
+    color:#555;
+    line-height:1.7;
+    margin-bottom:25px;
+}
+
+/* Divider */
+.divider{
+    width:70px;
+    height:4px;
+    background:#007bff;
+    margin:25px auto;
+    border-radius:2px;
+}
+
+/* Highlight box */
+.highlight-box{
+    background:#f1f8ff;
+    border-left:4px solid #007bff;
+    padding:18px 20px;
+    border-radius:10px;
+    margin-bottom:30px;
+    box-shadow:0 5px 15px rgba(0, 123, 255, 0.1);
+}
+
+.highlight-box p{
+    font-size:0.95rem;
+    color:#333;
+    line-height:1.6;
+}
+
+/* Button */
+.home-btn{
+    display:inline-block;
+    padding:14px 38px;
+    background:#007bff;
+    color:#fff;
+    text-decoration:none;
+    font-weight:500;
+    border-radius:30px;
+    transition:0.3s ease;
+    box-shadow:0 8px 20px rgba(0, 123, 255, 0.3);
+}
+
+.home-btn:hover{
+    background:#005fcc;
+    transform:translateY(-2px);
+    box-shadow:0 12px 25px rgba(0, 123, 255, 0.35);
+}
+
+/* Animation */
+@keyframes fadeIn{
+    from{
+        opacity:0;
+        transform:translateY(20px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+/* Mobile */
+@media(max-width:600px){
+    .thankyou-card{
+        padding:40px 25px;
+    }
+    .thankyou-card h1{
+        font-size:2.2rem;
+    }
+}

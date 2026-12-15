@@ -1,0 +1,112 @@
+/* ===== MAIN GRID CONTAINER ===== */
+.elementor-element-eeed892 {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+/* ===== IMAGE WIDGET ===== */
+.elementor-widget-image {
+  background: #ffffff;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+  border: 1px solid #f0f0f0;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}
+
+/* IMAGE LINK */
+.elementor-widget-image a {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* IMAGE */
+.elementor-widget-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.5s ease;
+}
+
+/* ===== HOVER EFFECT ===== */
+.elementor-widget-image:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+}
+
+.elementor-widget-image:hover img {
+  transform: scale(1.05);
+}
+
+/* ===== DESKTOP HEIGHT ===== */
+.elementor-widget-image {
+  height: 420px;
+}
+
+/* ===== RESPONSIVE ===== */
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .elementor-element-eeed892 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .elementor-widget-image {
+    height: 380px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+  .elementor-element-eeed892 {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+
+  .elementor-widget-image {
+    height: 320px;
+  }
+}
+
+/* Small Mobile */
+@media (max-width: 480px) {
+  .elementor-element-eeed892 {
+    grid-template-columns: 1fr;
+  }
+
+  .elementor-widget-image {
+    height: auto;
+  }
+}
+
+
+/* ===============================
+   MULTI IMAGE GRID – SECTION FIX
+================================ */
+
+/* Section padding (left & right) */
+.elementor-element-6d2818d {
+  padding: 60px 40px !important;
+  overflow: hidden;
+}
+
+/* Center grid inside section */
+.elementor-element-6d2818d .e-con-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+@media (max-width: 1024px) {
+  .elementor-element-6d2818d {
+    padding: 40px 24px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .elementor-element-6d2818d {
+    padding: 30px 16px !important;
+  }
+}
