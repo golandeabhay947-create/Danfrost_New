@@ -13,6 +13,6 @@
     { "handle": "filesystem" },
     { "src": "/([^./]+)", "dest": "/$1.html", "check": true },
     { "handle": "miss" },
-    { "src": "/([^./]+)", "dest": "/api/page?slug=$1" }
+    { "src": "/([^./]+)", "dest": "/api/page?slug=$1", "check": true }
   ]
 }
