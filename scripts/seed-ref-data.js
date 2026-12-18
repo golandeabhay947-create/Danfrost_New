@@ -32,7 +32,7 @@ async function run() {
   // 1. Build structured categories map & save to site_settings
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
   const mainCats = categories
-    .filter((c) => !c.parentId && c.navigationHidden !== '1')
+    .filter((c) => !c.parentId && c.navigationHidden !== '1' && !/compressor|comprssor/i.test(c.title || c.slug || ''))
     .map((main) => ({
       id: main.id,
       title: main.title,
@@ -62,6 +62,10 @@ async function run() {
       } else {
         mainCategory = cat.title;
       }
+    }
+
+    if (/compressor|comprssor/i.test(mainCategory) || /compressor/i.test(p.title || '')) {
+      continue;
     }
 
     const rawImgs = String(p.images || p.image || '')

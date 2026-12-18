@@ -110,6 +110,13 @@ const server = http.createServer(async (req, res) => {
     const htmlCandidate = `${filePath}.html`;
     if (fs.existsSync(htmlCandidate) && fs.statSync(htmlCandidate).isFile()) {
       filePath = htmlCandidate;
+    } else if (/^\/[a-z0-9-]+$/i.test(pathname)) {
+      // Dynamic CMS page fallback (matches Vercel route)
+      req.query = { ...Object.fromEntries(parsedUrl.searchParams.entries()), slug: pathname.slice(1) };
+      enhanceRes(res);
+      const pageHandlerPath = path.join(__dirname, 'api', 'page.js');
+      delete require.cache[require.resolve(pageHandlerPath)];
+      return require(pageHandlerPath)(req, res);
     } else {
       res.statusCode = 404;
       return res.end('Not found');

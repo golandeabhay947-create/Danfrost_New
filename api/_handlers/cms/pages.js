@@ -1,5 +1,19 @@
 const { getSupabaseAdmin } = require('../../_lib/supabase');
-const { requireAdmin, verifyAdminRequest, logActivity, readJsonBody } = require('../../_lib/auth');
+const { requireAdmin, verifyAdminSession, logActivity, readJsonBody } = require('../../_lib/auth');
+
+const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const RESERVED_SLUGS = new Set(['api', 'admin', 'assets', 'images']);
+
+function validateSlug(raw) {
+  const slug = String(raw || '').trim().toLowerCase();
+  if (!slug || !SLUG_REGEX.test(slug)) {
+    return { error: 'URL slug must contain only lowercase letters, numbers, and hyphens (e.g. my-new-page).' };
+  }
+  if (RESERVED_SLUGS.has(slug)) {
+    return { error: `The slug "${slug}" is reserved and cannot be used.` };
+  }
+  return { slug };
+}
 
 module.exports = async function handler(req, res) {
   const supabase = getSupabaseAdmin();
@@ -9,21 +23,25 @@ module.exports = async function handler(req, res) {
       const slug = req.query?.slug ? String(req.query.slug).trim() : '';
       const id = req.query?.id ? String(req.query.id).trim() : '';
 
-      // Public read for a specific published page by slug (used by public website)
+      // Public read for a specific page by slug (allows authorized admins to preview drafts)
       if (slug && req.query?.public === '1') {
-        const { data: page, error } = await supabase
+        const isAdmin = Boolean(await verifyAdminSession(req, null, { touch: false }));
+        let q = supabase
           .from('pages')
-          .select('id, slug, title, meta_description, seo_title, canonical_url, robots, og_title, og_description, og_image, og_image_alt, structured_data, body_html, updated_at')
-          .eq('slug', slug)
-          .eq('status', 'published')
-          .maybeSingle();
+          .select('id, slug, title, status, meta_description, seo_title, canonical_url, robots, og_title, og_description, og_image, og_image_alt, structured_data, body_html, updated_at')
+          .eq('slug', slug);
 
+        if (!isAdmin) {
+          q = q.eq('status', 'published');
+        }
+
+        const { data: page, error } = await q.maybeSingle();
         if (error) return res.status(500).json({ error: error.message });
         if (!page) return res.status(404).json({ error: 'Page not found' });
         return res.status(200).json({ page });
       }
 
-      const admin = requireAdmin(req, res);
+      const admin = await requireAdmin(req, res);
       if (!admin) return;
 
       if (id || slug) {
@@ -44,15 +62,22 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ pages: pages || [] });
     }
 
-    const admin = requireAdmin(req, res, ['super_admin', 'admin', 'editor']);
+    const admin = await requireAdmin(req, res, ['super_admin', 'admin', 'editor']);
     if (!admin) return;
 
     if (req.method === 'POST') {
       const body = await readJsonBody(req);
-      const slug = String(body.slug || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
       const title = String(body.title || '').trim();
-      if (!slug || !title) {
-        return res.status(400).json({ error: 'Title and URL slug are required.' });
+      if (!title) {
+        return res.status(400).json({ error: 'Page title is required.' });
+      }
+
+      const { slug, error: slugErr } = validateSlug(body.slug);
+      if (slugErr) return res.status(400).json({ error: slugErr });
+
+      const { data: dup } = await supabase.from('pages').select('id').eq('slug', slug).maybeSingle();
+      if (dup) {
+        return res.status(409).json({ error: `A page with URL slug "${slug}" already exists.` });
       }
 
       const { data, error } = await supabase
@@ -70,7 +95,7 @@ module.exports = async function handler(req, res) {
           og_image: body.og_image || '',
           og_image_alt: body.og_image_alt || '',
           structured_data: body.structured_data || '',
-          body_html: body.body_html || '<section class="page-section"><div class="container"><h1>' + title + '</h1><p>Edit this page content in the CMS.</p></div></section>',
+          body_html: body.body_html || `<section class="page-section"><div class="container"><h1>${title}</h1><p>Edit this page content in the CMS.</p></div></section>`,
           updated_by: admin.sub,
           updated_at: new Date().toISOString(),
         })
@@ -85,6 +110,21 @@ module.exports = async function handler(req, res) {
     if (req.method === 'PUT') {
       const body = await readJsonBody(req);
       if (!body.id) return res.status(400).json({ error: 'Page id is required.' });
+
+      if (body.slug !== undefined) {
+        const { slug, error: slugErr } = validateSlug(body.slug);
+        if (slugErr) return res.status(400).json({ error: slugErr });
+        const { data: dup } = await supabase
+          .from('pages')
+          .select('id')
+          .eq('slug', slug)
+          .neq('id', body.id)
+          .maybeSingle();
+        if (dup) {
+          return res.status(409).json({ error: `A page with URL slug "${slug}" already exists.` });
+        }
+        body.slug = slug;
+      }
 
       const updates = {
         updated_by: admin.sub,

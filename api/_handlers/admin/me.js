@@ -1,14 +1,16 @@
 const { getSupabaseAdmin } = require('../../_lib/supabase');
-const { verifyAdminRequest } = require('../../_lib/auth');
+const { verifyAdminSession } = require('../../_lib/auth');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const payload = verifyAdminRequest(req);
+  // Only reset inactivity timer when ?touch=1 is passed (meaningful user activity / Stay Logged In)
+  const touch = req.query?.touch === '1';
+  const payload = await verifyAdminSession(req, res, { touch });
   if (!payload) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return res.status(401).json({ error: 'Your session has expired. Please log in again.', sessionExpired: true });
   }
 
   try {
@@ -24,10 +26,14 @@ module.exports = async function handler(req, res) {
     }
 
     if (!admin || !admin.is_active) {
-      return res.status(401).json({ error: 'Unauthorized' });
+      return res.status(401).json({ error: 'Unauthorized', sessionExpired: true });
     }
 
-    return res.status(200).json({ ok: true, admin });
+    return res.status(200).json({
+      ok: true,
+      admin,
+      session: payload.session,
+    });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Server error' });
   }

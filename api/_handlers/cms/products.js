@@ -1,5 +1,5 @@
 const { getSupabaseAdmin } = require('../../_lib/supabase');
-const { requireAdmin, verifyAdminRequest, logActivity, readJsonBody } = require('../../_lib/auth');
+const { requireAdmin, logActivity, readJsonBody } = require('../../_lib/auth');
 
 function toSlug(name) {
   return String(name || '')
@@ -9,6 +9,44 @@ function toSlug(name) {
     .replace(/^-+|-+$/g, '');
 }
 
+async function validateCategoryPair(supabase, mainCategory, subcategory) {
+  if (/compressor|comprssor/i.test(mainCategory || '') || /lg[- ]?compressor/i.test(subcategory || '')) {
+    return 'Compressor is not a valid category or subcategory.';
+  }
+
+  const { data: catRow } = await supabase
+    .from('site_settings')
+    .select('value')
+    .eq('key', 'categories')
+    .maybeSingle();
+
+  const categories = Array.isArray(catRow?.value)
+    ? catRow.value.filter((c) => !/compressor|comprssor/i.test(c?.title || c?.slug || ''))
+    : [];
+
+  if (!categories.length) return null;
+
+  if (!mainCategory) {
+    return 'Main category is required.';
+  }
+
+  const matchedCat = categories.find((c) => c.title === mainCategory);
+  if (!matchedCat) {
+    return `Invalid main category "${mainCategory}".`;
+  }
+
+  if (subcategory) {
+    const validSub = (matchedCat.subcategories || []).some((s) => s.title === subcategory);
+    if (!validSub) {
+      return `Subcategory "${subcategory}" does not belong to "${mainCategory}".`;
+    }
+  } else if ((matchedCat.subcategories || []).length > 0) {
+    return `Subcategory is required for "${mainCategory}".`;
+  }
+
+  return null;
+}
+
 module.exports = async function handler(req, res) {
   const supabase = getSupabaseAdmin();
 
@@ -16,7 +54,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
       const isPublic = req.query?.public === '1';
       if (!isPublic) {
-        const admin = requireAdmin(req, res);
+        const admin = await requireAdmin(req, res);
         if (!admin) return;
       }
 
@@ -25,16 +63,26 @@ module.exports = async function handler(req, res) {
 
       const { data, error } = await q;
       if (error) return res.status(500).json({ error: error.message });
-      return res.status(200).json({ products: data || [] });
+
+      const cleanProducts = (data || []).filter(
+        (p) => p.slug !== 'compressor-2' && !/compressor|comprssor/i.test(p.main_category || '')
+      );
+      return res.status(200).json({ products: cleanProducts });
     }
 
-    const admin = requireAdmin(req, res, ['super_admin', 'admin', 'editor']);
+    const admin = await requireAdmin(req, res, ['super_admin', 'admin', 'editor']);
     if (!admin) return;
 
     if (req.method === 'POST') {
       const body = await readJsonBody(req);
       const name = String(body.name || '').trim();
       if (!name) return res.status(400).json({ error: 'Product name is required.' });
+      if (name.length > 250) return res.status(400).json({ error: 'Product name is too long (max 250 chars).' });
+
+      const mainCategory = String(body.main_category || '').trim();
+      const subcategory = String(body.subcategory || '').trim();
+      const catErr = await validateCategoryPair(supabase, mainCategory, subcategory);
+      if (catErr) return res.status(400).json({ error: catErr });
 
       const slug = body.slug ? toSlug(body.slug) : `${toSlug(name)}-${Date.now().toString(36)}`;
       const { data, error } = await supabase
@@ -42,14 +90,14 @@ module.exports = async function handler(req, res) {
         .insert({
           name,
           slug,
-          main_category: body.main_category || '',
-          subcategory: body.subcategory || '',
+          main_category: mainCategory,
+          subcategory,
           status: body.status === 'published' ? 'published' : 'draft',
-          short_description: body.short_description || '',
-          detailed_description: body.detailed_description || '',
-          key_features: Array.isArray(body.key_features) ? body.key_features : [],
-          images: Array.isArray(body.images) ? body.images : [],
-          price: body.price || '',
+          short_description: String(body.short_description || ''),
+          detailed_description: String(body.detailed_description || ''),
+          key_features: Array.isArray(body.key_features) ? body.key_features.map((f) => String(f).trim()).filter(Boolean) : [],
+          images: Array.isArray(body.images) ? body.images.map((u) => String(u).trim()).filter(Boolean) : [],
+          price: String(body.price || ''),
           updated_by: admin.sub,
           updated_at: new Date().toISOString(),
         })
@@ -64,6 +112,17 @@ module.exports = async function handler(req, res) {
     if (req.method === 'PUT') {
       const body = await readJsonBody(req);
       if (!body.id) return res.status(400).json({ error: 'Product id is required.' });
+
+      if (body.name !== undefined && !String(body.name).trim()) {
+        return res.status(400).json({ error: 'Product name cannot be empty.' });
+      }
+
+      if (body.main_category !== undefined || body.subcategory !== undefined) {
+        const mainCategory = String(body.main_category || '').trim();
+        const subcategory = String(body.subcategory || '').trim();
+        const catErr = await validateCategoryPair(supabase, mainCategory, subcategory);
+        if (catErr) return res.status(400).json({ error: catErr });
+      }
 
       const updates = {
         updated_by: admin.sub,

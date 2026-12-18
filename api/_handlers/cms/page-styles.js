@@ -7,7 +7,7 @@ const { requireAdmin } = require('../../_lib/auth');
  * so the CMS iframe page editor renders the real website page styling.
  */
 module.exports = async function handler(req, res) {
-  const admin = requireAdmin(req, res);
+  const admin = await requireAdmin(req, res);
   if (!admin) return;
 
   const slug = String(req.query?.slug || '').replace(/[^a-z0-9-_]/gi, '');

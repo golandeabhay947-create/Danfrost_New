@@ -13,19 +13,19 @@ module.exports = async function handler(req, res) {
     // Public lead submission from website forms
     if (req.method === 'POST') {
       const body = await readJsonBody(req);
-      const name = String(body.name || '').trim();
+      const name = String(body.name || '').trim().slice(0, 120);
       if (!name) return res.status(400).json({ error: 'Name is required.' });
 
       const { data, error } = await supabase
         .from('enquiries')
         .insert({
           name,
-          email: String(body.email || '').trim(),
-          phone: String(body.phone || '').trim(),
-          company: String(body.company || '').trim(),
-          product: String(body.product || '').trim(),
-          source: String(body.source || '/').trim(),
-          message: String(body.message || '').trim(),
+          email: String(body.email || '').trim().slice(0, 160),
+          phone: String(body.phone || '').trim().slice(0, 40),
+          company: String(body.company || '').trim().slice(0, 160),
+          product: String(body.product || '').trim().slice(0, 160),
+          source: String(body.source || '/').trim().slice(0, 200),
+          message: String(body.message || '').trim().slice(0, 3000),
           status: 'New',
           is_spam: false,
         })
@@ -36,7 +36,7 @@ module.exports = async function handler(req, res) {
       return res.status(201).json({ ok: true, id: data.id });
     }
 
-    const admin = requireAdmin(req, res);
+    const admin = await requireAdmin(req, res);
     if (!admin) return;
 
     if (req.method === 'GET') {

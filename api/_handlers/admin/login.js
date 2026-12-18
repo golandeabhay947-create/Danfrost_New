@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { getSupabaseAdmin } = require('../../_lib/supabase');
-const { signAdminToken, setAuthCookie, logActivity, readJsonBody } = require('../../_lib/auth');
+const { signAdminToken, createAdminSession, setAuthCookie, logActivity, readJsonBody } = require('../../_lib/auth');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -18,7 +18,6 @@ module.exports = async function handler(req, res) {
 
     const supabase = getSupabaseAdmin();
 
-    // Try matching username first (handles usernames containing '@'), then email
     let { data: admin, error } = await supabase
       .from('admins')
       .select('id, name, username, email, password_hash, role, is_active')
@@ -53,9 +52,10 @@ module.exports = async function handler(req, res) {
       .update({ last_login_at: new Date().toISOString() })
       .eq('id', admin.id);
 
+    const session = await createAdminSession(supabase, admin);
     await logActivity(supabase, admin, 'signed in admin dashboard', '');
 
-    const token = signAdminToken(admin);
+    const token = signAdminToken(admin, session.jti, session.loginAt);
     setAuthCookie(req, res, token);
 
     return res.status(200).json({
@@ -66,6 +66,11 @@ module.exports = async function handler(req, res) {
         username: admin.username,
         email: admin.email,
         role: admin.role,
+      },
+      session: {
+        loginAt: session.loginAt,
+        lastActivityAt: session.lastActivityAt,
+        absExp: session.absExp,
       },
     });
   } catch (err) {

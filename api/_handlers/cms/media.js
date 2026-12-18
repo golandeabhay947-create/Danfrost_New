@@ -32,30 +32,113 @@ function scanLocalImages(dir, baseDir, results = []) {
   return results;
 }
 
+async function getDeletedUrls(supabase) {
+  const { data } = await supabase
+    .from('site_settings')
+    .select('value')
+    .eq('key', 'deleted_media_urls')
+    .maybeSingle();
+  return Array.isArray(data?.value) ? data.value : [];
+}
+
+async function saveDeletedUrls(supabase, urls, adminId) {
+  await supabase.from('site_settings').upsert({
+    key: 'deleted_media_urls',
+    value: [...new Set(urls)],
+    updated_by: adminId,
+    updated_at: new Date().toISOString(),
+  });
+}
+
+async function findImageReferences(supabase, targetUrl) {
+  const refs = [];
+  if (!targetUrl) return refs;
+  const normalized = String(targetUrl).replace(/^\.\//, '/');
+  const bare = normalized.startsWith('/') ? normalized.slice(1) : normalized;
+
+  const [{ data: products }, { data: pages }, { data: settings }] = await Promise.all([
+    supabase.from('products').select('id, name, images'),
+    supabase.from('pages').select('id, slug, title, og_image, body_html'),
+    supabase.from('site_settings').select('key, value').in('key', ['header', 'footer']),
+  ]);
+
+  for (const p of products || []) {
+    const imgs = Array.isArray(p.images) ? p.images : [];
+    if (imgs.some((u) => u === targetUrl || u === normalized || u === bare)) {
+      refs.push({ type: 'Product', name: p.name, id: p.id });
+    }
+  }
+
+  for (const pg of pages || []) {
+    const ogMatch = pg.og_image === targetUrl || pg.og_image === normalized;
+    const bodyMatch =
+      typeof pg.body_html === 'string' &&
+      (pg.body_html.includes(targetUrl) || (bare && pg.body_html.includes(bare)));
+    if (ogMatch || bodyMatch) {
+      refs.push({ type: 'Page', name: `${pg.title} (/${pg.slug})`, id: pg.id });
+    }
+  }
+
+  for (const s of settings || []) {
+    const logo = s.value?.logo;
+    if (logo && (logo === targetUrl || logo === normalized || logo === bare)) {
+      refs.push({ type: 'Setting', name: `${s.key} logo`, id: s.key });
+    }
+  }
+
+  return refs;
+}
+
 module.exports = async function handler(req, res) {
-  const admin = requireAdmin(req, res);
+  const admin = await requireAdmin(req, res);
   if (!admin) return;
 
   const supabase = getSupabaseAdmin();
 
   try {
     if (req.method === 'GET') {
-      const { data: dbMedia, error } = await supabase
-        .from('media')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const [{ data: dbMedia, error }, deletedUrls, { data: products }, { data: pages }, { data: settings }] = await Promise.all([
+        supabase.from('media').select('*').order('created_at', { ascending: false }),
+        getDeletedUrls(supabase),
+        supabase.from('products').select('id, name, images'),
+        supabase.from('pages').select('id, slug, title, og_image, body_html'),
+        supabase.from('site_settings').select('key, value').in('key', ['header', 'footer']),
+      ]);
 
       if (error) return res.status(500).json({ error: error.message });
 
+      const deletedSet = new Set(deletedUrls);
       const rootDir = path.resolve(__dirname, '../../..');
       const localImages = scanLocalImages(path.join(rootDir, 'images'), rootDir);
       const dbUrls = new Set((dbMedia || []).map((m) => m.url));
       const merged = [
-        ...(dbMedia || []),
-        ...localImages.filter((l) => !dbUrls.has(l.url)),
+        ...(dbMedia || []).filter((m) => !deletedSet.has(m.url)),
+        ...localImages.filter((l) => !dbUrls.has(l.url) && !deletedSet.has(l.url)),
       ];
 
-      return res.status(200).json({ media: merged });
+      // Attach lightweight usage list for each media item
+      const withUsage = merged.map((m) => {
+        const used_by = [];
+        const bare = m.url.startsWith('/') ? m.url.slice(1) : m.url;
+        for (const p of products || []) {
+          if (Array.isArray(p.images) && p.images.some((u) => u === m.url || u === bare)) {
+            used_by.push(`Product: ${p.name}`);
+          }
+        }
+        for (const pg of pages || []) {
+          if (pg.og_image === m.url || (typeof pg.body_html === 'string' && pg.body_html.includes(bare))) {
+            used_by.push(`Page: /${pg.slug}`);
+          }
+        }
+        for (const s of settings || []) {
+          if (s.value?.logo === m.url || s.value?.logo === bare) {
+            used_by.push(`Setting: ${s.key} logo`);
+          }
+        }
+        return { ...m, used_by };
+      });
+
+      return res.status(200).json({ media: withUsage });
     }
 
     if (!['super_admin', 'admin', 'editor'].includes(admin.role)) {
@@ -92,7 +175,7 @@ module.exports = async function handler(req, res) {
         if (pub?.publicUrl) publicUrl = pub.publicUrl;
       } else {
         try {
-          const uploadDir = path.resolve(__dirname, '../../images/uploads');
+          const uploadDir = path.resolve(__dirname, '../../../images/uploads');
           fs.mkdirSync(uploadDir, { recursive: true });
           fs.writeFileSync(path.join(uploadDir, safeName), buffer);
           publicUrl = `/images/uploads/${safeName}`;
@@ -116,7 +199,7 @@ module.exports = async function handler(req, res) {
 
       if (error) return res.status(500).json({ error: error.message });
       await logActivity(supabase, admin, 'uploaded media', filename);
-      return res.status(201).json({ item: data });
+      return res.status(201).json({ item: { ...data, used_by: [] } });
     }
 
     if (req.method === 'PUT') {
@@ -140,45 +223,69 @@ module.exports = async function handler(req, res) {
 
     if (req.method === 'DELETE') {
       const id = req.query?.id || (await readJsonBody(req))?.id;
+      const force = req.query?.force === '1';
       if (!id) {
         return res.status(400).json({ error: 'Media id is required.' });
       }
 
       const idStr = String(id);
+      let targetUrl = '';
+      let targetFilename = idStr;
+
       if (idStr.startsWith('local:')) {
-        const rel = idStr.slice('local:'.length);
-        if (!rel.startsWith('images/uploads/')) {
-          return res.status(400).json({ error: 'Cannot delete built-in local asset.' });
-        }
+        targetUrl = '/' + idStr.slice('local:'.length);
+        targetFilename = path.basename(targetUrl);
+      } else {
+        const { data: existing, error: fetchErr } = await supabase
+          .from('media')
+          .select('id, url, filename')
+          .eq('id', id)
+          .maybeSingle();
+
+        if (fetchErr) return res.status(500).json({ error: fetchErr.message });
+        if (!existing) return res.status(404).json({ error: 'Media item not found.' });
+        targetUrl = existing.url;
+        targetFilename = existing.filename;
+      }
+
+      // Check references before deleting
+      const references = await findImageReferences(supabase, targetUrl);
+      if (references.length > 0 && !force) {
+        return res.status(409).json({
+          error: `Cannot delete "${targetFilename}" because it is currently used by ${references.length} item(s). Replace or remove those references first.`,
+          inUse: true,
+          references,
+        });
+      }
+
+      // Delete DB record if it has a UUID
+      if (!idStr.startsWith('local:')) {
+        const { error: delErr } = await supabase.from('media').delete().eq('id', id);
+        if (delErr) return res.status(500).json({ error: delErr.message });
+      }
+
+      // Delete physical file if uploaded locally or to Supabase Storage
+      if (targetUrl.startsWith('/images/uploads/')) {
         const rootDir = path.resolve(__dirname, '../../..');
-        const targetPath = path.join(rootDir, rel);
-        if (targetPath.startsWith(path.join(rootDir, 'images/uploads')) && fs.existsSync(targetPath)) {
-          fs.unlinkSync(targetPath);
+        const localPath = path.join(rootDir, targetUrl.slice(1));
+        if (localPath.startsWith(path.join(rootDir, 'images/uploads')) && fs.existsSync(localPath)) {
+          fs.unlinkSync(localPath);
         }
-        await logActivity(supabase, admin, 'deleted media', rel);
-        return res.status(200).json({ ok: true });
-      }
-
-      const { data: existing } = await supabase.from('media').select('url, filename').eq('id', id).maybeSingle();
-      const { error } = await supabase.from('media').delete().eq('id', id);
-      if (error) return res.status(500).json({ error: error.message });
-
-      if (existing?.url) {
-        if (existing.url.startsWith('/images/uploads/')) {
-          const rootDir = path.resolve(__dirname, '../../..');
-          const localPath = path.join(rootDir, existing.url.slice(1));
-          if (localPath.startsWith(path.join(rootDir, 'images/uploads')) && fs.existsSync(localPath)) {
-            fs.unlinkSync(localPath);
-          }
-        } else if (existing.url.includes('/storage/v1/object/public/media/')) {
-          const storageName = existing.url.split('/storage/v1/object/public/media/')[1];
-          if (storageName) {
-            await supabase.storage.from('media').remove([decodeURIComponent(storageName)]).catch(() => {});
-          }
+      } else if (targetUrl.includes('/storage/v1/object/public/media/')) {
+        const storageName = targetUrl.split('/storage/v1/object/public/media/')[1];
+        if (storageName) {
+          await supabase.storage.from('media').remove([decodeURIComponent(storageName)]).catch(() => {});
         }
       }
 
-      await logActivity(supabase, admin, 'deleted media', existing?.filename || id);
+      // If it was a static /images/ file, record it in deleted_media_urls so scanLocalImages never re-adds it
+      if (targetUrl.startsWith('/images/') && !targetUrl.startsWith('/images/uploads/')) {
+        const deletedUrls = await getDeletedUrls(supabase);
+        deletedUrls.push(targetUrl);
+        await saveDeletedUrls(supabase, deletedUrls, admin.sub);
+      }
+
+      await logActivity(supabase, admin, 'deleted media', targetFilename);
       return res.status(200).json({ ok: true });
     }
 

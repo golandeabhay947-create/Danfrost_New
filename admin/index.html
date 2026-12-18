@@ -53,11 +53,24 @@
         <button class="nav-item" data-section="settings"><span class="nav-icon">⚙</span><span>Website Settings</span></button>
       </nav>
       <div class="sidebar-bottom">
-        <a class="site-link" href="/" target="_blank" rel="noopener">View website <span aria-hidden="true">↗</span></a>
+        <button id="view-website-btn" class="site-link" type="button">
+          <span>View Website</span>
+          <svg class="site-link-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </button>
         <div class="user-summary">
           <span id="user-avatar" class="avatar">D</span>
           <span class="user-meta"><strong id="user-name">Admin</strong><small id="user-role">Administrator</small></span>
-          <button id="logout-button" class="icon-button" type="button" aria-label="Sign out" title="Sign out">↪</button>
+          <button id="logout-button" class="icon-button logout-icon-btn" type="button" aria-label="Sign Out" data-tooltip="Sign Out">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4H5a1 1 0 0 0-1 1v14l5 2V6l3-2z"/>
+              <path d="M12 4h3v4"/>
+              <circle cx="14.5" cy="8.5" r="1.5"/>
+              <path d="M14.5 11.5v4l-2 3.5"/>
+              <path d="M14.5 14l2.5 4"/>
+              <path d="M12 13l2.5-1.5 2.5 1.5"/>
+              <path d="M18 12h4m-2-2 2 2-2 2"/>
+            </svg>
+          </button>
         </div>
       </div>
     </aside>
@@ -153,11 +166,9 @@
           <label class="field"><span>Search indexing</span><select id="page-robots" name="robots"><option value="index, follow">Index this page</option><option value="noindex, nofollow">Noindex this page</option></select></label>
           <label class="field"><span>Open Graph title</span><input id="page-og-title" name="ogTitle" maxlength="200"></label>
           <div class="field page-image-field">
-            <span>Open Graph image URL</span>
-            <input id="page-og-image" name="ogImage" maxlength="2000">
-            <div class="image-input-tools" style="margin-top:4px;">
-              <button type="button" class="small-button" id="btn-og-pick">Choose image</button>
-            </div>
+            <span>Open Graph image</span>
+            <input type="hidden" id="page-og-image" name="ogImage">
+            <div id="page-og-image-visual"></div>
           </div>
           <label class="field full"><span>Open Graph description</span><textarea id="page-og-description" name="ogDescription" maxlength="2000"></textarea></label>
           <label class="field full"><span>Open Graph image alt text</span><input id="page-og-image-alt" name="ogImageAlt" maxlength="500"></label>
@@ -202,6 +213,44 @@
     </form>
   </dialog>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- BRANDED CONFIRMATION & INPUT DIALOG (Task 3) -->
+  <dialog id="confirm-dialog" class="record-dialog confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form id="confirm-form" method="dialog">
+      <div class="confirm-body">
+        <div id="confirm-icon" class="confirm-icon"></div>
+        <div class="confirm-copy">
+          <h2 id="confirm-title">Confirm Action</h2>
+          <p id="confirm-message"></p>
+          <div id="confirm-record-badge" class="confirm-record-badge" hidden></div>
+          <input id="confirm-prompt-input" class="confirm-prompt-input" hidden>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button id="confirm-cancel" class="button button-light" type="button">Cancel</button>
+        <button id="confirm-ok" class="button button-primary" type="submit">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- SESSION EXPIRATION WARNING DIALOG (Task 2) -->
+  <dialog id="session-warning-dialog" class="record-dialog confirm-dialog" aria-labelledby="sw-title">
+    <div style="padding:24px;">
+      <div class="confirm-body">
+        <div class="confirm-icon warn">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div class="confirm-copy">
+          <h2 id="sw-title">Session Expiring Soon</h2>
+          <p>For your security, your Danfrost CMS session will expire due to inactivity in <strong id="sw-countdown">02:00</strong>.</p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button id="sw-logout" class="button button-light" type="button">Log Out</button>
+        <button id="sw-stay" class="button button-primary" type="button">Stay Logged In</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast-container" class="toast-container" role="region" aria-live="polite" aria-label="Notifications"></div>
 </body>
 </html>

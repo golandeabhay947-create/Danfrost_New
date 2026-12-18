@@ -3,7 +3,7 @@ const { getSupabaseAdmin } = require('../../_lib/supabase');
 const { requireAdmin, logActivity, readJsonBody } = require('../../_lib/auth');
 
 module.exports = async function handler(req, res) {
-  const admin = requireAdmin(req, res);
+  const admin = await requireAdmin(req, res);
   if (!admin) return;
 
   const supabase = getSupabaseAdmin();

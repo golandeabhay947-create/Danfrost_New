@@ -1,14 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "cleanUrls": true,
-  "trailingSlash": false,
   "functions": {
     "api/cms.js": {
       "includeFiles": "{*.html,assets/css/**}"
     }
   },
-  "rewrites": [
-    { "source": "/api/admin/:action", "destination": "/api/admin?action=:action" },
-    { "source": "/api/cms/:resource", "destination": "/api/cms?resource=:resource" }
+  "routes": [
+    { "src": "/api/admin/(.*)", "dest": "/api/admin?action=$1" },
+    { "src": "/api/cms/(.*)", "dest": "/api/cms?resource=$1" },
+    { "src": "/admin", "dest": "/admin/index.html" },
+    { "src": "/admin/", "dest": "/admin/index.html" },
+    { "handle": "filesystem" },
+    { "src": "/([^./]+)", "dest": "/$1.html", "check": true },
+    { "handle": "miss" },
+    { "src": "/([^./]+)", "dest": "/api/page?slug=$1" }
   ]
 }

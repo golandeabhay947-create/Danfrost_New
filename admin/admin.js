@@ -44,8 +44,18 @@
     </section>`,
   };
 
+  const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
+  const WARNING_BEFORE_MS = 2 * 60 * 1000;
+  const SESSION_DRAFT_KEY = 'danfrost_unsaved_product_draft';
+  const AUTH_SYNC_KEY = 'danfrost_auth_event';
+
   let state = {
     user: null,
+    session: null,
+    lastActivityAt: Date.now(),
+    lastTouchSyncAt: Date.now(),
+    unsavedProductChanges: false,
+    activeProductSnapshot: null,
     section: 'dashboard',
     pages: [],
     products: [],
@@ -61,12 +71,180 @@
     editingEnquiryId: null,
   };
 
-  function toast(msg) {
-    const el = $('toast');
-    el.textContent = msg;
-    el.classList.add('visible');
-    clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('visible'), 3000);
+  const TOAST_ICONS = {
+    success: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    error: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+    warning: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+    loading: '<svg class="df-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
+  };
+
+  let lastToastKey = '';
+  let lastToastAt = 0;
+
+  function notify({ type = 'info', title = '', message = '', duration } = {}) {
+    const container = $('toast-container');
+    if (!container) return null;
+
+    const key = `${type}|${title}|${message}`;
+    const now = Date.now();
+    if (key === lastToastKey && now - lastToastAt < 1200) return null;
+    lastToastKey = key;
+    lastToastAt = now;
+
+    const defaultTitle = { success: 'Success', error: 'Error', warning: 'Warning', info: 'Information', loading: 'Working…' }[type] || 'Notice';
+    const el = document.createElement('div');
+    el.className = `df-toast ${type}`;
+    el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    el.innerHTML = `
+      <div class="df-toast-icon">${TOAST_ICONS[type] || TOAST_ICONS.info}</div>
+      <div class="df-toast-body">
+        <div class="df-toast-title">${esc(title || defaultTitle)}</div>
+        <div class="df-toast-msg">${esc(message)}</div>
+      </div>
+      <button type="button" class="df-toast-close" aria-label="Close notification">×</button>
+    `;
+    const remove = () => el.remove();
+    el.querySelector('.df-toast-close').addEventListener('click', remove);
+    container.appendChild(el);
+
+    const ms = duration !== undefined ? duration : (type === 'error' || type === 'loading' ? 0 : type === 'warning' ? 6000 : 4000);
+    if (ms > 0) setTimeout(remove, ms);
+    return el;
+  }
+
+  function toast(msg, type = 'success', title = '') {
+    return notify({ type, title, message: msg });
+  }
+
+  function confirmDialog({ title = 'Confirm Action', message = '', recordName = '', confirmText = 'Confirm', danger = false } = {}) {
+    return new Promise((resolve) => {
+      const dlg = $('confirm-dialog');
+      const iconEl = $('confirm-icon');
+      iconEl.className = `confirm-icon ${danger ? 'danger' : ''}`;
+      iconEl.innerHTML = danger ? TOAST_ICONS.warning : TOAST_ICONS.info;
+      $('confirm-title').textContent = title;
+      $('confirm-message').textContent = message;
+
+      const badge = $('confirm-record-badge');
+      if (recordName) {
+        badge.textContent = recordName;
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+
+      const input = $('confirm-prompt-input');
+      input.hidden = true;
+      input.required = false;
+
+      const okBtn = $('confirm-ok');
+      okBtn.textContent = confirmText;
+      okBtn.className = `button ${danger ? 'button-danger' : 'button-primary'}`;
+      okBtn.disabled = false;
+
+      const cleanup = (result) => {
+        dlg.close();
+        $('confirm-cancel').onclick = null;
+        $('confirm-form').onsubmit = null;
+        dlg.oncancel = null;
+        resolve(result);
+      };
+
+      $('confirm-cancel').onclick = () => cleanup(false);
+      dlg.oncancel = (e) => { e.preventDefault(); cleanup(false); };
+      $('confirm-form').onsubmit = (e) => {
+        e.preventDefault();
+        cleanup(true);
+      };
+      dlg.showModal();
+    });
+  }
+
+  function promptDialog({ title = 'Enter Value', message = '', placeholder = '', defaultValue = '', confirmText = 'Continue' } = {}) {
+    return new Promise((resolve) => {
+      const dlg = $('confirm-dialog');
+      const iconEl = $('confirm-icon');
+      iconEl.className = 'confirm-icon';
+      iconEl.innerHTML = TOAST_ICONS.info;
+      $('confirm-title').textContent = title;
+      $('confirm-message').textContent = message;
+      $('confirm-record-badge').hidden = true;
+
+      const input = $('confirm-prompt-input');
+      input.hidden = false;
+      input.required = true;
+      input.placeholder = placeholder;
+      input.value = defaultValue;
+
+      const okBtn = $('confirm-ok');
+      okBtn.textContent = confirmText;
+      okBtn.className = 'button button-primary';
+      okBtn.disabled = false;
+
+      const cleanup = (result) => {
+        dlg.close();
+        $('confirm-cancel').onclick = null;
+        $('confirm-form').onsubmit = null;
+        dlg.oncancel = null;
+        resolve(result);
+      };
+
+      $('confirm-cancel').onclick = () => cleanup(null);
+      dlg.oncancel = (e) => { e.preventDefault(); cleanup(null); };
+      $('confirm-form').onsubmit = (e) => {
+        e.preventDefault();
+        cleanup(input.value.trim());
+      };
+      dlg.showModal();
+      setTimeout(() => input.focus(), 0);
+    });
+  }
+
+  function saveUnsavedDraftForRecovery() {
+    if (state.unsavedProductChanges && state.activeProductSnapshot) {
+      try {
+        sessionStorage.setItem(SESSION_DRAFT_KEY, JSON.stringify(state.activeProductSnapshot));
+      } catch {}
+    }
+  }
+
+  function broadcastAuthEvent(type) {
+    try {
+      localStorage.setItem(AUTH_SYNC_KEY, JSON.stringify({ type, ts: Date.now() }));
+    } catch {}
+  }
+
+  const ADMIN_SOURCE_KEY = 'danfrost_admin_source';
+
+  function setAdminSourceContext(section) {
+    if (!section || !SECTION_TITLES[section]) return;
+    try {
+      localStorage.setItem(ADMIN_SOURCE_KEY, JSON.stringify({
+        section,
+        label: SECTION_TITLES[section],
+        ts: Date.now(),
+      }));
+    } catch {}
+  }
+
+  function clearAdminSourceContext() {
+    try {
+      localStorage.removeItem(ADMIN_SOURCE_KEY);
+      sessionStorage.removeItem(SESSION_DRAFT_KEY);
+    } catch {}
+  }
+
+  function handleSessionExpired(reason = 'Your session has expired. Please log in again.', broadcast = true) {
+    saveUnsavedDraftForRecovery();
+    try { localStorage.removeItem(ADMIN_SOURCE_KEY); } catch {}
+    state.unsavedProductChanges = false;
+    state.user = null;
+    state.session = null;
+    if ($('session-warning-dialog')?.open) $('session-warning-dialog').close();
+    if (broadcast) broadcastAuthEvent('expired');
+    showLogin();
+    notify({ type: 'warning', title: 'Session Expired', message: reason, duration: 7000 });
   }
 
   async function api(url, opts = {}) {
@@ -76,28 +254,152 @@
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (res.status === 401 && !url.includes('/api/admin/login')) {
-        showLogin();
+      if (res.status === 401 && !url.includes('/api/admin/login') && !url.includes('/api/admin/logout')) {
+        handleSessionExpired(data.error || 'Your session has expired. Please log in again.');
       }
       throw new Error(data.error || `Request failed (${res.status})`);
+    }
+    if (data.session) {
+      state.session = data.session;
     }
     return data;
   }
 
-  // ---------- AUTH ----------
+  // ---------- AUTH & SESSION TIMERS ----------
+  let sessionInterval = null;
+
+  function stopSessionMonitor() {
+    if (sessionInterval) {
+      clearInterval(sessionInterval);
+      sessionInterval = null;
+    }
+  }
+
+  function startSessionMonitor() {
+    stopSessionMonitor();
+    state.lastActivityAt = Date.now();
+
+    sessionInterval = setInterval(async () => {
+      if (!state.user) return;
+      const now = Date.now();
+      const absExp = state.session?.absExp || (now + 8 * 60 * 60 * 1000);
+      const inactiveMs = now - state.lastActivityAt;
+      const remainingInactivity = INACTIVITY_TIMEOUT_MS - inactiveMs;
+      const remainingAbs = absExp - now;
+
+      if (remainingAbs <= 0 || remainingInactivity <= 0) {
+        return handleSessionExpired('Your session expired. Please log in again.');
+      }
+
+      if (remainingInactivity <= WARNING_BEFORE_MS) {
+        const secs = Math.max(0, Math.ceil(remainingInactivity / 1000));
+        const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+        const ss = String(secs % 60).padStart(2, '0');
+        $('sw-countdown').textContent = `${mm}:${ss}`;
+        if (!$('session-warning-dialog').open) {
+          $('session-warning-dialog').showModal();
+        }
+      } else if ($('session-warning-dialog').open) {
+        $('session-warning-dialog').close();
+      }
+    }, 1000);
+  }
+
+  const recordMeaningfulActivity = () => {
+    if (!state.user) return;
+    // Do not auto-dismiss warning without explicit Stay Logged In click
+    if ($('session-warning-dialog')?.open) return;
+    const now = Date.now();
+    state.lastActivityAt = now;
+    if (now - state.lastTouchSyncAt > 60 * 1000) {
+      state.lastTouchSyncAt = now;
+      fetch('/api/admin/me?touch=1')
+        .then((r) => (r.ok ? r.json() : r.status === 401 ? Promise.reject(new Error('expired')) : null))
+        .then((d) => { if (d?.session) state.session = d.session; })
+        .catch((err) => {
+          if (err?.message === 'expired') handleSessionExpired();
+        });
+    }
+  };
+
+  ['mousedown', 'keydown', 'input', 'change'].forEach((evt) => {
+    document.addEventListener(evt, recordMeaningfulActivity, { passive: true });
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === AUTH_SYNC_KEY && e.newValue && state.user) {
+      try {
+        const ev = JSON.parse(e.newValue);
+        if (ev.type === 'logout' || ev.type === 'expired') {
+          handleSessionExpired('You were signed out in another tab.', false);
+        }
+      } catch {}
+    }
+  });
+
+  $('sw-stay').addEventListener('click', async () => {
+    try {
+      const data = await api('/api/admin/me?touch=1');
+      state.lastActivityAt = Date.now();
+      state.lastTouchSyncAt = Date.now();
+      if (data.session) state.session = data.session;
+      $('session-warning-dialog').close();
+      toast('Session extended.', 'info', 'Session Active');
+    } catch {
+      // 401 handled by api()
+    }
+  });
+
+  $('sw-logout').addEventListener('click', async () => {
+    $('session-warning-dialog').close();
+    await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
+    broadcastAuthEvent('logout');
+    showLogin();
+    toast('You have been logged out.', 'info', 'Signed Out');
+  });
+
   function showLogin() {
+    stopSessionMonitor();
     $('app').hidden = true;
     $('login-screen').hidden = false;
   }
 
-  function showApp(user) {
+  function showApp(user, session = null) {
     state.user = user;
+    if (session) state.session = session;
     $('login-screen').hidden = true;
     $('app').hidden = false;
     $('user-name').textContent = user.username || user.name;
     $('user-avatar').textContent = (user.username || user.name || 'D')[0].toUpperCase();
     $('user-role').textContent = user.role === 'super_admin' ? 'Super Admin' : user.role;
-    renderSection('dashboard');
+    startSessionMonitor();
+
+    const urlSection = new URLSearchParams(window.location.search).get('section');
+    const initialSection = (urlSection && SECTION_TITLES[urlSection]) ? urlSection : 'dashboard';
+    renderSection(initialSection);
+
+    // Check if there was an unsaved product draft before session expiry
+    try {
+      const rawDraft = sessionStorage.getItem(SESSION_DRAFT_KEY);
+      if (rawDraft) {
+        const saved = JSON.parse(rawDraft);
+        sessionStorage.removeItem(SESSION_DRAFT_KEY);
+        if (saved && saved.productId) {
+          confirmDialog({
+            title: 'Restore Unsaved Product Edits?',
+            message: 'Your previous session expired while editing a product. Would you like to restore your unsaved changes?',
+            recordName: saved.draft?.name || 'Product Draft',
+            confirmText: 'Restore Draft',
+          }).then(async (ok) => {
+            if (!ok) return;
+            const [prodRes, setRes] = await Promise.all([api('/api/cms/products'), api('/api/cms/settings')]);
+            state.products = prodRes.products || [];
+            const cats = (setRes.settings?.categories || []).filter((c) => !/compressor|comprssor/i.test(c.title || c.slug || ''));
+            renderProductEditor($('page-content'), saved.productId, cats, saved.draft);
+          });
+        }
+      }
+    } catch {}
   }
 
   $('toggle-password').addEventListener('click', () => {
@@ -122,7 +424,8 @@
           password: $('password').value,
         }),
       });
-      showApp(data.admin);
+      showApp(data.admin, data.session);
+      toast(`Welcome back, ${data.admin.username || data.admin.name}!`, 'success', 'Signed In');
     } catch (err) {
       $('login-error').textContent = err.message;
     } finally {
@@ -130,9 +433,49 @@
     }
   });
 
+  let loggingOut = false;
+
+  async function performSecureLogoutAndRedirect() {
+    if (loggingOut) return;
+    loggingOut = true;
+    try {
+      const res = await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to terminate server session.');
+      }
+      state.unsavedProductChanges = false;
+      state.activeProductSnapshot = null;
+      state.user = null;
+      state.session = null;
+      stopSessionMonitor();
+      clearAdminSourceContext();
+      broadcastAuthEvent('logout');
+      window.location.replace('/');
+    } catch (err) {
+      loggingOut = false;
+      notify({ type: 'error', title: 'Sign Out Failed', message: err.message });
+    }
+  }
+
   $('logout-button').addEventListener('click', async () => {
-    await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
-    showLogin();
+    const ok = await confirmDialog({
+      title: 'Sign Out?',
+      message: 'Are you sure you want to sign out of the Danfrost CMS and return to the public website?',
+      confirmText: 'Sign Out',
+    });
+    if (!ok) return;
+    await performSecureLogoutAndRedirect();
+  });
+
+  $('view-website-btn').addEventListener('click', async () => {
+    const ok = await confirmDialog({
+      title: 'Exit Admin Mode?',
+      message: 'You will be signed out of the admin panel and redirected to the website as a normal visitor.',
+      confirmText: 'View Website',
+    });
+    if (!ok) return;
+    await performSecureLogoutAndRedirect();
   });
 
   $('mobile-menu').addEventListener('click', () => {
@@ -140,15 +483,34 @@
   });
 
   // ---------- NAVIGATION ----------
-  $('primary-nav').addEventListener('click', (e) => {
+  $('primary-nav').addEventListener('click', async (e) => {
     const btn = e.target.closest('.nav-item');
     if (!btn) return;
+    if (state.unsavedProductChanges) {
+      const ok = await confirmDialog({
+        title: 'Discard Unsaved Changes?',
+        message: 'You have unsaved product edits. Are you sure you want to leave without saving?',
+        confirmText: 'Discard Changes',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    state.unsavedProductChanges = false;
+    state.activeProductSnapshot = null;
     $('sidebar').classList.remove('open');
     renderSection(btn.dataset.section);
   });
 
+  window.addEventListener('beforeunload', (e) => {
+    if (state.unsavedProductChanges) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
   async function renderSection(section) {
     state.section = section;
+    setAdminSourceContext(section);
     document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.section === section));
     $('page-title').textContent = SECTION_TITLES[section] || 'CMS';
     const root = $('page-content');
@@ -257,6 +619,13 @@
     root.querySelectorAll('[data-edit-page]').forEach((b) => b.addEventListener('click', () => openPageEditor(b.dataset.editPage)));
     root.querySelectorAll('[data-clone-page]').forEach((b) => b.addEventListener('click', async () => {
       const { page } = await api(`/api/cms/pages?id=${encodeURIComponent(b.dataset.clonePage)}`);
+      const ok = await confirmDialog({
+        title: 'Clone Page?',
+        message: 'Create a draft copy of this page?',
+        recordName: page.title,
+        confirmText: 'Clone Page',
+      });
+      if (!ok) return;
       await api('/api/cms/pages', {
         method: 'POST',
         body: JSON.stringify({
@@ -268,13 +637,21 @@
           is_clone: true,
         }),
       });
-      toast('Page cloned');
+      toast('Page cloned successfully.', 'success', 'Page Cloned');
       renderPages(root);
     }));
     root.querySelectorAll('[data-del-page]').forEach((b) => b.addEventListener('click', async () => {
-      if (!confirm('Delete this page?')) return;
+      const pg = state.pages.find((x) => x.id === b.dataset.delPage);
+      const ok = await confirmDialog({
+        title: 'Delete Page?',
+        message: 'Are you sure you want to delete this page? Its route will no longer be accessible. This action cannot be undone.',
+        recordName: pg ? `${pg.title} (/${pg.slug})` : '',
+        confirmText: 'Delete Page',
+        danger: true,
+      });
+      if (!ok) return;
       await api(`/api/cms/pages?id=${encodeURIComponent(b.dataset.delPage)}`, { method: 'DELETE' });
-      toast('Page deleted');
+      toast('Page deleted successfully.', 'success', 'Page Deleted');
       renderPages(root);
     }));
   }
@@ -347,6 +724,11 @@
     $('page-robots').value = page.robots === 'noindex, nofollow' ? 'noindex, nofollow' : 'index, follow';
     $('page-og-title').value = page.og_title || '';
     $('page-og-image').value = page.og_image || '';
+    mountVisualImageField($('page-og-image-visual'), {
+      value: page.og_image || '',
+      folder: 'SEO',
+      onChange: (url) => { $('page-og-image').value = url; },
+    });
     $('page-og-description').value = page.og_description || '';
     $('page-og-image-alt').value = page.og_image_alt || '';
     $('page-schema-json').value = page.structured_data || '';
@@ -375,7 +757,6 @@
   $('page-canonical-url').addEventListener('input', () => {
     $('page-canonical-url').dataset.auto = $('page-canonical-url').value.trim() ? '0' : '1';
   });
-  $('btn-og-pick').addEventListener('click', () => openPicker((url) => { $('page-og-image').value = url; }));
 
   // Toolbar actions inside iframe
   document.querySelectorAll('[data-format]').forEach((b) => {
@@ -385,8 +766,13 @@
     });
   });
 
-  document.querySelector('[data-page-link]').addEventListener('click', () => {
-    const url = prompt('Enter link URL:');
+  document.querySelector('[data-page-link]').addEventListener('click', async () => {
+    const url = await promptDialog({
+      title: 'Insert Link',
+      message: 'Enter the destination URL for the selected text:',
+      placeholder: 'https://danfrost.in/contact',
+      confirmText: 'Insert Link',
+    });
     if (url) $('page-editor-frame').contentDocument.execCommand('createLink', false, url);
   });
 
@@ -418,9 +804,14 @@
     e.target.value = '';
   });
 
-  document.querySelector('[data-page-image-alt]').addEventListener('click', () => {
-    if (!state.selectedFrameImg) return toast('Click an image in the page first');
-    const alt = prompt('Image alt text:', state.selectedFrameImg.alt || '');
+  document.querySelector('[data-page-image-alt]').addEventListener('click', async () => {
+    if (!state.selectedFrameImg) return toast('Click an image in the page first.', 'warning', 'No Image Selected');
+    const alt = await promptDialog({
+      title: 'Edit Image Alt Text',
+      message: 'Describe this image for accessibility and SEO:',
+      defaultValue: state.selectedFrameImg.alt || '',
+      confirmText: 'Update Alt Text',
+    });
     if (alt !== null) state.selectedFrameImg.alt = alt;
   });
 
@@ -447,10 +838,16 @@
     });
   });
 
-  document.querySelector('[data-section-remove]').addEventListener('click', () => {
+  document.querySelector('[data-section-remove]').addEventListener('click', async () => {
     const el = state.selectedFrameEl;
-    if (!el) return toast('Click a section first');
-    if (confirm('Delete selected section?')) {
+    if (!el) return toast('Click a section first.', 'warning', 'No Section Selected');
+    const ok = await confirmDialog({
+      title: 'Delete Section?',
+      message: 'Remove the selected section from this page?',
+      confirmText: 'Delete Section',
+      danger: true,
+    });
+    if (ok) {
       el.remove();
       state.selectedFrameEl = null;
     }
@@ -479,18 +876,41 @@
       body_html: bodyHtml,
     };
 
-    const res = await api('/api/cms/pages', {
-      method: state.editingPageId ? 'PUT' : 'POST',
-      body: JSON.stringify(payload),
+    const isNew = !state.editingPageId;
+    const ok = await confirmDialog({
+      title: isNew ? 'Create Page?' : 'Save Page Changes?',
+      message: isNew
+        ? 'Create this new page and save it to the website database?'
+        : 'Save your updates to this page?',
+      recordName: `${payload.title} (/${payload.slug})`,
+      confirmText: isNew ? 'Create Page' : 'Save Page',
     });
-    state.editingPageId = res.page.id;
-    toast('Page saved!');
-    if (openPreview) {
-      window.open(`/${res.page.slug === 'index' ? '' : res.page.slug}`, '_blank');
-    } else {
-      $('page-dialog').close();
+    if (!ok) return;
+
+    const saveBtn = $('page-save');
+    const prevBtn = $('page-save-preview');
+    saveBtn.disabled = true;
+    prevBtn.disabled = true;
+    try {
+      const res = await api('/api/cms/pages', {
+        method: state.editingPageId ? 'PUT' : 'POST',
+        body: JSON.stringify(payload),
+      });
+      state.editingPageId = res.page.id;
+      toast(isNew ? 'Page created successfully.' : 'Page updated successfully.', 'success', isNew ? 'Page Created' : 'Page Saved');
+      if (openPreview) {
+        const previewPath = `/${res.page.slug === 'index' ? '' : res.page.slug}`;
+        $('page-preview-link').href = previewPath;
+        $('page-preview-link').hidden = false;
+        window.open(previewPath, '_blank');
+      } else {
+        $('page-dialog').close();
+      }
+      if (state.section === 'pages') renderSection('pages');
+    } finally {
+      saveBtn.disabled = false;
+      prevBtn.disabled = false;
     }
-    if (state.section === 'pages') renderSection('pages');
   }
 
   $('page-form').addEventListener('submit', async (e) => {
@@ -510,12 +930,66 @@
     });
   }
 
+  function mountVisualImageField(container, { value = '', folder = 'Website images', onChange }) {
+    let current = value || '';
+    const render = () => {
+      const filename = current ? current.split('/').pop().split('?')[0] : 'No image selected';
+      container.innerHTML = `
+        <div class="visual-img-box">
+          <div class="visual-img-thumb">
+            ${current ? `<img src="${esc(current)}" alt="Preview" onerror="this.parentElement.innerHTML='Unavailable'">` : 'No image'}
+          </div>
+          <div class="visual-img-controls">
+            <div class="visual-img-name" title="${esc(current)}">${esc(filename)}</div>
+            <div class="image-input-tools">
+              <button type="button" class="small-button" data-vi-pick>Choose from Gallery</button>
+              <button type="button" class="small-button" data-vi-up>Upload</button>
+              ${current ? '<button type="button" class="small-button delete" data-vi-rem>Remove</button>' : ''}
+              <input type="file" accept="image/*" hidden data-vi-file>
+            </div>
+          </div>
+        </div>
+      `;
+      container.querySelector('[data-vi-pick]').addEventListener('click', () => {
+        openPicker((url) => {
+          current = url;
+          onChange(current);
+          render();
+        });
+      });
+      container.querySelector('[data-vi-up]').addEventListener('click', () => {
+        container.querySelector('[data-vi-file]').click();
+      });
+      container.querySelector('[data-vi-file]').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const dataUrl = await fileToDataUrl(file);
+        const { item } = await api('/api/cms/media', {
+          method: 'POST',
+          body: JSON.stringify({ filename: file.name, dataUrl, folder }),
+        });
+        state.media = [];
+        current = item.url;
+        onChange(current);
+        render();
+        toast('Image uploaded');
+      });
+      const remBtn = container.querySelector('[data-vi-rem]');
+      if (remBtn) {
+        remBtn.addEventListener('click', () => {
+          current = '';
+          onChange('');
+          render();
+        });
+      }
+    };
+    render();
+  }
+
   async function openPicker(cb) {
     state.pickerCb = cb;
-    if (!state.media.length) {
-      const data = await api('/api/cms/media');
-      state.media = data.media || [];
-    }
+    const data = await api('/api/cms/media');
+    state.media = data.media || [];
     const renderGrid = () => {
       const q = $('picker-search').value.toLowerCase();
       const items = state.media.filter((m) => !q || `${m.filename} ${m.folder}`.toLowerCase().includes(q));
@@ -574,19 +1048,26 @@
       const q = $('media-q').value.toLowerCase();
       const f = $('media-f').value;
       const list = state.media.filter((m) => (!f || m.folder === f) && (!q || `${m.filename} ${m.alt_text} ${m.folder}`.toLowerCase().includes(q)));
-      $('media-grid').innerHTML = list.map((m) => `
+      $('media-grid').innerHTML = list.map((m) => {
+        const usedBy = Array.isArray(m.used_by) ? m.used_by : [];
+        const badge = usedBy.length
+          ? `<span class="media-usage-badge in-use" title="${esc(usedBy.join(', '))}">In use (${usedBy.length})</span>`
+          : '<span class="media-usage-badge unused">Unused</span>';
+        return `
         <div class="media-card">
-          <img src="${esc(m.url)}" alt="${esc(m.alt_text)}">
+          <img src="${esc(m.url)}" alt="${esc(m.alt_text)}" onerror="this.alt='Unavailable'">
           <div class="media-caption">
             <strong title="${esc(m.filename)}">${esc(m.filename)}</strong>
+            ${badge}
             <div class="media-details">${(m.size_bytes / 1024).toFixed(1)} KB • ${esc(m.folder || '')}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="small-button" data-copy="${esc(m.url)}">Copy URL</button>
-              ${(m.is_local && !String(m.id).startsWith('local:images/uploads/')) ? '' : `<button class="small-button delete" data-del="${esc(m.id)}">Delete</button>`}
+              <button class="small-button delete" data-del="${esc(m.id)}">Delete</button>
             </div>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     };
     draw();
     $('media-q').addEventListener('input', draw);
@@ -595,10 +1076,24 @@
       const c = e.target.closest('[data-copy]');
       if (c) { await navigator.clipboard.writeText(c.dataset.copy); return toast('URL copied'); }
       const d = e.target.closest('[data-del]');
-      if (d && confirm('Delete image?')) {
-        await api(`/api/cms/media?id=${encodeURIComponent(d.dataset.del)}`, { method: 'DELETE' });
-        toast('Deleted');
-        renderMedia(root);
+      if (d) {
+        const item = state.media.find((x) => x.id === d.dataset.del);
+        const ok = await confirmDialog({
+          title: 'Delete Image?',
+          message: 'Are you sure you want to permanently remove this image from the Media Library? This action cannot be undone.',
+          recordName: item?.filename || 'Image',
+          confirmText: 'Delete Image',
+          danger: true,
+        });
+        if (!ok) return;
+        try {
+          await api(`/api/cms/media?id=${encodeURIComponent(d.dataset.del)}`, { method: 'DELETE' });
+          state.media = [];
+          toast('Image removed successfully.', 'success', 'Image Deleted');
+          renderMedia(root);
+        } catch (err) {
+          notify({ type: 'warning', title: 'Cannot Delete Image', message: err.message, duration: 8000 });
+        }
       }
     });
     $('btn-upload-media').addEventListener('click', async () => {
@@ -638,7 +1133,8 @@
   async function renderProducts(root) {
     const [prodRes, setRes] = await Promise.all([api('/api/cms/products'), api('/api/cms/settings')]);
     state.products = prodRes.products || [];
-    const categories = Array.isArray(setRes.settings?.categories) ? setRes.settings.categories : [];
+    const rawCategories = Array.isArray(setRes.settings?.categories) ? setRes.settings.categories : [];
+    const categories = rawCategories.filter((c) => !/compressor|comprssor/i.test(c.title || c.slug || ''));
 
     root.innerHTML = `
       <div class="page-intro">
@@ -685,50 +1181,124 @@
     draw();
     $('prod-q').addEventListener('input', draw);
 
+    const mountBulletFeatureList = (container, { initialFeatures = [], defaultBlankCount = 3, onChange }) => {
+      const items = initialFeatures.length ? [...initialFeatures] : Array(defaultBlankCount).fill('');
+
+      const sync = () => {
+        onChange(items.map((s) => s.trim()).filter(Boolean), [...items]);
+      };
+
+      const render = (focusIdx = null) => {
+        container.innerHTML = `
+          <div class="bullet-feature-list">
+            ${items.map((val, idx) => `
+              <div class="bullet-feature-row">
+                <span class="bullet-dot" aria-hidden="true">•</span>
+                <input type="text" class="bullet-feature-input" data-bf-idx="${idx}" value="${esc(val)}" placeholder="Enter product feature ${idx + 1}" aria-label="Feature ${idx + 1}">
+                <button type="button" class="bullet-remove-btn" data-bf-del="${idx}" title="Remove feature" aria-label="Remove feature ${idx + 1}">×</button>
+              </div>
+            `).join('')}
+          </div>
+          <button type="button" class="small-button" data-bf-add>+ Add More Feature</button>
+        `;
+
+        container.querySelectorAll('[data-bf-idx]').forEach((inp) => {
+          inp.addEventListener('input', (e) => {
+            items[Number(e.target.dataset.bfIdx)] = e.target.value;
+            sync();
+          });
+        });
+
+        container.querySelectorAll('[data-bf-del]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.bfDel);
+            items.splice(idx, 1);
+            if (!items.length) items.push('');
+            sync();
+            render();
+          });
+        });
+
+        container.querySelector('[data-bf-add]').addEventListener('click', () => {
+          items.push('');
+          sync();
+          render(items.length - 1);
+        });
+
+        if (focusIdx !== null) {
+          const target = container.querySelector(`[data-bf-idx="${focusIdx}"]`);
+          if (target) target.focus();
+        }
+      };
+
+      render();
+    };
+
     const openProdModal = (p = null) => {
       const mainOptions = '<option value="">Select a main category</option>' +
         categories.map((c) => `<option value="${esc(c.title)}" ${p?.main_category === c.title ? 'selected' : ''}>${esc(c.title)}</option>`).join('');
+      let modalFeatures = Array.isArray(p?.key_features) ? [...p.key_features] : [];
 
       openRecordDialog({
         eyebrow: p ? 'EDIT ITEM' : 'NEW ITEM',
         title: p ? 'Edit product' : 'Add product',
         fieldsHtml: `
-          <label class="field"><span>Product name</span><input id="f-pname" required value="${esc(p?.name || '')}"></label>
-          <label class="field"><span>Main category</span><select id="f-pcat">${mainOptions}</select></label>
-          <label class="field"><span>Subcategory (optional)</span><select id="f-psub"></select></label>
-          <label class="field"><span>Status</span><select id="f-pstatus"><option value="draft" ${!p || p.status === 'draft' ? 'selected' : ''}>Draft / Unpublished</option><option value="published" ${p?.status === 'published' ? 'selected' : ''}>Published</option></select></label>
+          <label class="field"><span>Product name *</span><input id="f-pname" required value="${esc(p?.name || '')}"></label>
+          <label class="field"><span>Main category *</span><select id="f-pcat" required>${mainOptions}</select></label>
+          <label class="field"><span>Subcategory *</span><select id="f-psub" required></select></label>
+          <label class="field"><span>Status</span><select id="f-pstatus"><option value="published" ${!p || p.status === 'published' ? 'selected' : ''}>Published</option><option value="draft" ${p?.status === 'draft' ? 'selected' : ''}>Draft / Unpublished</option></select></label>
           <label class="field full"><span>Short description</span><textarea id="f-pshort">${esc(p?.short_description || '')}</textarea></label>
           <label class="field full"><span>Detailed description</span><textarea id="f-pdet">${esc(p?.detailed_description || '')}</textarea></label>
-          <label class="field full"><span>Key features (one per line)</span><textarea id="f-pfeat">${esc(Array.isArray(p?.key_features) ? p.key_features.join('\n') : '')}</textarea></label>
-          <div class="field full"><span>Product images (first is the main image; reorder or remove lines to change the gallery)</span>
-            <textarea id="f-pimgs">${esc(Array.isArray(p?.images) ? p.images.join('\n') : '')}</textarea>
-            <div class="image-input-tools">
-              <button type="button" class="small-button" id="btn-pimg-pick">Choose from library</button>
-              <button type="button" class="small-button" id="btn-pimg-up">Upload images</button>
-              <input type="file" id="f-pimg-file" accept="image/*" multiple hidden>
-            </div>
+          <div class="field full"><span>Key features</span><div id="f-pfeat-list"></div></div>
+          <div class="field full"><span>Product images</span>
+            <input type="hidden" id="f-pimgs" value="${esc(Array.isArray(p?.images) ? p.images.join('\n') : '')}">
+            <div id="f-pimgs-visual"></div>
           </div>
           <label class="field"><span>Price (optional)</span><input id="f-pprice" value="${esc(p?.price || '')}"></label>
         `,
         onSave: async () => {
-          await api('/api/cms/products', {
+          const pname = $('f-pname').value.trim();
+          const pcat = $('f-pcat').value;
+          const psub = $('f-psub').value;
+          if (!pname || !pcat || !psub) {
+            throw new Error('Product name, main category, and subcategory are required.');
+          }
+          const ok = await confirmDialog({
+            title: 'Add Product?',
+            message: `Add "${pname}" under ${pcat} › ${psub}?`,
+            recordName: pname,
+            confirmText: 'Add Product',
+          });
+          if (!ok) return;
+
+          const res = await api('/api/cms/products', {
             method: p ? 'PUT' : 'POST',
             body: JSON.stringify({
               id: p?.id,
-              name: $('f-pname').value.trim(),
-              main_category: $('f-pcat').value,
-              subcategory: $('f-psub').value,
+              name: pname,
+              main_category: pcat,
+              subcategory: psub,
               status: $('f-pstatus').value,
               short_description: $('f-pshort').value.trim(),
               detailed_description: $('f-pdet').value.trim(),
-              key_features: $('f-pfeat').value.split('\n').map((s) => s.trim()).filter(Boolean),
+              key_features: modalFeatures.map((s) => s.trim()).filter(Boolean),
               images: $('f-pimgs').value.split('\n').map((s) => s.trim()).filter(Boolean),
               price: $('f-pprice').value.trim(),
             }),
           });
-          toast('Product saved!');
+          const validCat = categories.find((c) => c.title === pcat);
+          const validSub = validCat && (validCat.subcategories || []).find((s) => s.title === psub);
+          const previewHref = validSub?.slug ? `/${validSub.slug}` : '/services';
+          toast('Product added successfully. Opening preview…', 'success', 'Product Added');
+          window.open(`${previewHref}#${encodeURIComponent(res.product.slug)}`, '_blank');
           renderProducts(root);
         },
+      });
+
+      mountBulletFeatureList($('f-pfeat-list'), {
+        initialFeatures: modalFeatures,
+        defaultBlankCount: 3,
+        onChange: (cleaned) => { modalFeatures = cleaned; },
       });
 
       const syncSubcats = (selectedSub = '') => {
@@ -738,43 +1308,364 @@
         if (!mainVal) {
           $('f-psub').innerHTML = '<option value="">Choose a main category first</option>';
         } else {
-          $('f-psub').innerHTML = '<option value="">None / General</option>' +
+          $('f-psub').innerHTML = '<option value="">Select a subcategory</option>' +
             subs.map((s) => `<option value="${esc(s.title)}" ${selectedSub === s.title ? 'selected' : ''}>${esc(s.title)}</option>`).join('');
         }
       };
       syncSubcats(p?.subcategory || '');
       $('f-pcat').addEventListener('change', () => syncSubcats(''));
 
-      $('btn-pimg-pick').addEventListener('click', () => {
-        openPicker((url) => {
-          const cur = $('f-pimgs').value.trim();
-          $('f-pimgs').value = cur ? `${cur}\n${url}` : url;
-        });
-      });
-      $('btn-pimg-up').addEventListener('click', () => $('f-pimg-file').click());
-      $('f-pimg-file').addEventListener('change', async (e) => {
-        for (const file of e.target.files) {
-          const dataUrl = await fileToDataUrl(file);
-          const { item } = await api('/api/cms/media', { method: 'POST', body: JSON.stringify({ filename: file.name, dataUrl, folder: 'Products' }) });
-          const cur = $('f-pimgs').value.trim();
-          $('f-pimgs').value = cur ? `${cur}\n${item.url}` : item.url;
-        }
-        e.target.value = '';
-        toast('Product image uploaded');
+      mountVisualImageField($('f-pimgs-visual'), {
+        value: (Array.isArray(p?.images) && p.images[0]) || '',
+        folder: 'Products',
+        onChange: (url) => { $('f-pimgs').value = url; },
       });
     };
 
     $('btn-add-prod').addEventListener('click', () => openProdModal(null));
     $('prod-tbody').addEventListener('click', async (e) => {
       const ed = e.target.closest('[data-edit-p]');
-      if (ed) return openProdModal(state.products.find((x) => x.id === ed.dataset.editP));
+      if (ed) return renderProductEditor(root, ed.dataset.editP, categories);
       const dl = e.target.closest('[data-del-p]');
-      if (dl && confirm('Delete this product?')) {
+      if (dl) {
+        const prod = state.products.find((x) => x.id === dl.dataset.delP);
+        const ok = await confirmDialog({
+          title: 'Delete Product?',
+          message: 'Are you sure you want to delete this product? It will be removed from the website. This action cannot be undone.',
+          recordName: prod?.name || 'Product',
+          confirmText: 'Delete Product',
+          danger: true,
+        });
+        if (!ok) return;
         await api(`/api/cms/products?id=${encodeURIComponent(dl.dataset.delP)}`, { method: 'DELETE' });
-        toast('Product deleted');
+        toast('Product deleted successfully.', 'success', 'Product Deleted');
         renderProducts(root);
       }
     });
+  }
+
+  function renderProductEditor(root, productId, categories = [], restoredDraft = null) {
+    const product = state.products.find((x) => x.id === productId);
+    if (!product) {
+      toast('Product not found.', 'error');
+      return renderProducts(root);
+    }
+
+    const draft = restoredDraft ? { ...restoredDraft } : {
+      name: product.name || '',
+      main_category: product.main_category || '',
+      subcategory: product.subcategory || '',
+      short_description: product.short_description || '',
+      detailed_description: product.detailed_description || '',
+      key_features: Array.isArray(product.key_features) ? [...product.key_features] : [],
+      images: Array.isArray(product.images) ? [...product.images] : [],
+      price: product.price || '',
+      status: product.status || 'published',
+    };
+    let editingFeatureIdx = null;
+    let addingFeature = false;
+    state.unsavedProductChanges = Boolean(restoredDraft);
+    const markDirty = () => {
+      state.unsavedProductChanges = true;
+      state.activeProductSnapshot = { productId, draft: JSON.parse(JSON.stringify(draft)) };
+    };
+
+    $('page-title').textContent = `Edit Product: ${draft.name}`;
+
+    const renderPage = () => {
+      const primaryImg = draft.images[0] || '';
+      root.innerHTML = `
+        <div class="page-intro">
+          <div>
+            <button type="button" class="small-button" id="pe-back" style="margin-bottom:8px;">← Back to Products</button>
+            <h2>${esc(draft.name || 'Untitled Product')}</h2>
+            <p>Update product details, classification, images, and individual features.</p>
+          </div>
+          <span class="status ${esc(draft.status)}">${esc(draft.status)}</span>
+        </div>
+
+        <div class="product-editor-card">
+          <div class="product-editor-grid">
+            <div>
+              <div class="pe-section-header"><label>Product Image</label></div>
+              <div class="pe-image-stage">
+                ${primaryImg
+                  ? `<img src="${esc(primaryImg)}" alt="${esc(draft.name)}" onerror="this.parentElement.innerHTML='<span class=muted>Image unavailable</span>'">`
+                  : '<span class="muted">No image selected</span>'}
+              </div>
+              <div class="image-input-tools">
+                <button type="button" class="button button-primary" id="pe-choose-img">Choose from Gallery</button>
+                <button type="button" class="button button-light" id="pe-upload-img">Upload Image</button>
+                <input type="file" id="pe-file-input" accept="image/*" hidden>
+              </div>
+              <div class="pe-gallery-strip" id="pe-gallery-strip">
+                ${draft.images.map((imgUrl, idx) => `
+                  <div class="pe-gallery-item ${idx === 0 ? 'active' : ''}" data-img-idx="${idx}" title="Click to set as main image">
+                    <img src="${esc(imgUrl)}" alt="">
+                    <button type="button" class="pe-gallery-remove" data-img-rem="${idx}" title="Remove image">×</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div>
+              <div class="navigation-settings-fields" style="padding:0;margin-bottom:16px;">
+                <label class="field"><span>Main Category *</span>
+                  <select id="pe-cat" required>
+                    <option value="">Select a main category</option>
+                    ${categories.map((c) => `<option value="${esc(c.title)}" ${draft.main_category === c.title ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}
+                  </select>
+                </label>
+                <label class="field"><span>Subcategory *</span>
+                  <select id="pe-sub" required></select>
+                </label>
+              </div>
+
+              <div class="field" style="margin-bottom:16px;">
+                <div class="pe-section-header">
+                  <label for="pe-name">Product Name</label>
+                  <button type="button" class="small-button" id="pe-edit-name-btn">Edit Name</button>
+                </div>
+                <input id="pe-name" type="text" value="${esc(draft.name)}" required>
+              </div>
+
+              <div class="navigation-settings-fields" style="padding:0;margin-bottom:16px;">
+                <label class="field"><span>Main Category *</span>
+                  <select id="pe-cat" required>
+                    <option value="">Select a main category</option>
+                    ${categories.map((c) => `<option value="${esc(c.title)}" ${draft.main_category === c.title ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}
+                  </select>
+                </label>
+                <label class="field"><span>Subcategory *</span>
+                  <select id="pe-sub" required></select>
+                </label>
+              </div>
+
+              <div class="field" style="margin-bottom:16px;">
+                <div class="pe-section-header">
+                  <label for="pe-desc">Product Description</label>
+                  <button type="button" class="small-button" id="pe-edit-desc-btn">Edit Description</button>
+                </div>
+                <textarea id="pe-desc" rows="5">${esc(draft.detailed_description)}</textarea>
+              </div>
+
+              <div class="navigation-settings-fields" style="padding:0;margin-bottom:16px;">
+                <label class="field"><span>Main Category *</span>
+                  <select id="pe-cat" required>
+                    <option value="">Select a main category</option>
+                    ${categories.map((c) => `<option value="${esc(c.title)}" ${draft.main_category === c.title ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}
+                  </select>
+                </label>
+                <label class="field"><span>Subcategory *</span>
+                  <select id="pe-sub" required></select>
+                </label>
+              </div>
+
+              <div class="field" style="margin-bottom:16px;">
+                <label for="pe-short">Short Description (optional)</label>
+                <textarea id="pe-short" rows="2">${esc(draft.short_description)}</textarea>
+              </div>
+
+              <div style="margin-bottom:16px;">
+                <div class="pe-section-header">
+                  <h3>Key Features</h3>
+                </div>
+                <div id="pe-feature-list"></div>
+              </div>
+
+              <div class="navigation-settings-fields" style="padding:0;margin-top:12px;">
+                <label class="field"><span>Price (optional)</span><input id="pe-price" value="${esc(draft.price)}"></label>
+                <label class="field"><span>Status</span>
+                  <select id="pe-status">
+                    <option value="published" ${draft.status === 'published' ? 'selected' : ''}>Published</option>
+                    <option value="draft" ${draft.status === 'draft' ? 'selected' : ''}>Draft / Unpublished</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="pe-footer-actions">
+            <button type="button" class="button button-light" id="pe-cancel-btn">Cancel / Back</button>
+            <button type="button" class="button button-primary" id="pe-save-preview-btn">Save &amp; Preview</button>
+          </div>
+        </div>
+      `;
+
+      const goBack = async () => {
+        if (state.unsavedProductChanges) {
+          const ok = await confirmDialog({
+            title: 'Discard Unsaved Changes?',
+            message: 'You have unsaved changes on this product. Are you sure you want to leave without saving?',
+            recordName: draft.name,
+            confirmText: 'Discard Changes',
+            danger: true,
+          });
+          if (!ok) return;
+        }
+        state.unsavedProductChanges = false;
+        state.activeProductSnapshot = null;
+        renderSection('products');
+      };
+
+      $('pe-back').addEventListener('click', goBack);
+      $('pe-cancel-btn').addEventListener('click', goBack);
+
+      const syncSubcats = (selectedSub = '') => {
+        const cat = categories.find((c) => c.title === draft.main_category);
+        const subs = cat ? (cat.subcategories || []) : [];
+        if (!draft.main_category) {
+          $('pe-sub').innerHTML = '<option value="">Choose a main category first</option>';
+        } else {
+          $('pe-sub').innerHTML = '<option value="">Select a subcategory</option>' +
+            subs.map((s) => `<option value="${esc(s.title)}" ${selectedSub === s.title ? 'selected' : ''}>${esc(s.title)}</option>`).join('');
+        }
+      };
+      syncSubcats(draft.subcategory);
+
+      $('pe-cat').addEventListener('change', (e) => {
+        draft.main_category = e.target.value;
+        draft.subcategory = '';
+        markDirty();
+        syncSubcats('');
+      });
+      $('pe-sub').addEventListener('change', (e) => {
+        draft.subcategory = e.target.value;
+        markDirty();
+      });
+
+      $('pe-name').addEventListener('input', (e) => { draft.name = e.target.value; markDirty(); });
+      $('pe-desc').addEventListener('input', (e) => { draft.detailed_description = e.target.value; markDirty(); });
+      $('pe-short').addEventListener('input', (e) => { draft.short_description = e.target.value; markDirty(); });
+      $('pe-price').addEventListener('input', (e) => { draft.price = e.target.value; markDirty(); });
+      $('pe-status').addEventListener('change', (e) => { draft.status = e.target.value; markDirty(); });
+
+      $('pe-edit-name-btn').addEventListener('click', () => { $('pe-name').focus(); $('pe-name').select(); });
+      $('pe-edit-desc-btn').addEventListener('click', () => { $('pe-desc').focus(); });
+
+      $('pe-choose-img').addEventListener('click', () => {
+        openPicker((url) => {
+          if (!draft.images.includes(url)) {
+            draft.images.unshift(url);
+          } else {
+            draft.images = [url, ...draft.images.filter((u) => u !== url)];
+          }
+          markDirty();
+          renderPage();
+        });
+      });
+
+      $('pe-upload-img').addEventListener('click', () => $('pe-file-input').click());
+      $('pe-file-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const dataUrl = await fileToDataUrl(file);
+        const { item } = await api('/api/cms/media', {
+          method: 'POST',
+          body: JSON.stringify({ filename: file.name, dataUrl, folder: 'Products' }),
+        });
+        state.media = [];
+        draft.images.unshift(item.url);
+        markDirty();
+        toast('Image uploaded');
+        renderPage();
+      });
+
+      $('pe-gallery-strip').addEventListener('click', (e) => {
+        const rem = e.target.closest('[data-img-rem]');
+        if (rem) {
+          e.stopPropagation();
+          draft.images.splice(Number(rem.dataset.imgRem), 1);
+          markDirty();
+          return renderPage();
+        }
+        const item = e.target.closest('[data-img-idx]');
+        if (item) {
+          const idx = Number(item.dataset.imgIdx);
+          if (idx > 0) {
+            const [picked] = draft.images.splice(idx, 1);
+            draft.images.unshift(picked);
+            markDirty();
+            renderPage();
+          }
+        }
+      });
+
+      mountBulletFeatureList($('pe-feature-list'), {
+        initialFeatures: draft.key_features,
+        defaultBlankCount: 3,
+        onChange: (cleaned, rawItems) => {
+          draft.key_features = rawItems;
+          markDirty();
+        },
+      });
+
+      $('pe-save-preview-btn').addEventListener('click', async () => {
+        if (!draft.name.trim()) {
+          notify({ type: 'warning', title: 'Validation Error', message: 'Product name is required.' });
+          return $('pe-name').focus();
+        }
+        if (!draft.main_category) {
+          notify({ type: 'warning', title: 'Validation Error', message: 'Main Category is required.' });
+          return $('pe-cat').focus();
+        }
+        const validCat = categories.find((c) => c.title === draft.main_category);
+        const validSub = validCat && (validCat.subcategories || []).find((s) => s.title === draft.subcategory);
+        if (!draft.subcategory || !validSub) {
+          notify({ type: 'warning', title: 'Validation Error', message: 'Please select a valid Subcategory for the selected Main Category.' });
+          return $('pe-sub').focus();
+        }
+        if (addingFeature && $('pe-feat-new-input')?.value.trim()) {
+          draft.key_features.push($('pe-feat-new-input').value.trim());
+          addingFeature = false;
+        }
+        const cleanedFeatures = draft.key_features.map((f) => f.trim()).filter(Boolean);
+
+        const catChanged = draft.main_category !== product.main_category || draft.subcategory !== product.subcategory;
+        const ok = await confirmDialog({
+          title: catChanged ? 'Update & Reassign Product?' : 'Save Product Changes?',
+          message: catChanged
+            ? `Save changes and move this product to ${draft.main_category} › ${draft.subcategory}?`
+            : 'Save your updates to this product and open the preview page?',
+          recordName: draft.name.trim(),
+          confirmText: 'Save & Preview',
+        });
+        if (!ok) return;
+
+        const saveBtn = $('pe-save-preview-btn');
+        saveBtn.disabled = true;
+        try {
+          await api('/api/cms/products', {
+            method: 'PUT',
+            body: JSON.stringify({
+              id: product.id,
+              name: draft.name.trim(),
+              main_category: draft.main_category,
+              subcategory: draft.subcategory,
+              status: draft.status,
+              short_description: draft.short_description.trim(),
+              detailed_description: draft.detailed_description.trim(),
+              key_features: cleanedFeatures,
+              images: draft.images,
+              price: draft.price.trim(),
+            }),
+          });
+
+          const nextPreviewHref = validSub?.slug ? `/${validSub.slug}` : '/services';
+          state.unsavedProductChanges = false;
+          state.activeProductSnapshot = null;
+          toast('Product updated successfully.', 'success', 'Product Saved');
+          window.open(`${nextPreviewHref}#${encodeURIComponent(product.slug)}`, '_blank');
+          renderSection('products');
+        } catch (err) {
+          notify({ type: 'error', title: 'Unable to Save Product', message: err.message });
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+    };
+
+    renderPage();
   }
 
   // ---------- 5. HEADER, FOOTER & MENU ----------
@@ -794,7 +1685,7 @@
         <div class="panel">
           <div class="panel-heading"><h3>Header details</h3></div>
           <div class="navigation-settings-fields">
-            <div class="field"><span>Logo image URL</span><input id="nh-logo" value="${esc(h.logo || '')}"><div class="image-input-tools"><button type="button" class="small-button" id="btn-nh-pick">Choose image</button></div></div>
+            <div class="field"><span>Header Logo</span><input type="hidden" id="nh-logo" value="${esc(h.logo || '')}"><div id="nh-logo-visual"></div></div>
             <label class="field"><span>Header phone number</span><input id="nh-phone" value="${esc(h.phone || '')}"></label>
             <label class="field"><span>WhatsApp number (country code included)</span><input id="nh-wa" value="${esc(h.whatsapp || '')}"></label>
             <label class="field"><span>Enquiry button label</span><input id="nh-enq-lbl" value="${esc(h.enquiryLabel || 'Get Enquiry')}"></label>
@@ -809,7 +1700,7 @@
         <div class="panel">
           <div class="panel-heading"><h3>Footer brand and copyright</h3></div>
           <div class="navigation-settings-fields">
-            <div class="field"><span>Footer logo image URL</span><input id="nf-logo" value="${esc(f.logo || '')}"><div class="image-input-tools"><button type="button" class="small-button" id="btn-nf-pick">Choose image</button></div></div>
+            <div class="field"><span>Footer Logo</span><input type="hidden" id="nf-logo" value="${esc(f.logo || '')}"><div id="nf-logo-visual"></div></div>
             <label class="field"><span>Copyright text</span><input id="nf-copy" value="${esc(f.copyright || '')}"></label>
             <label class="field full"><span>Footer description</span><textarea id="nf-desc">${esc(f.description || '')}</textarea></label>
           </div>
@@ -872,8 +1763,16 @@
     drawMenu();
     drawSocials();
 
-    $('btn-nh-pick').addEventListener('click', () => openPicker((u) => { $('nh-logo').value = u; }));
-    $('btn-nf-pick').addEventListener('click', () => openPicker((u) => { $('nf-logo').value = u; }));
+    mountVisualImageField($('nh-logo-visual'), {
+      value: h.logo || '',
+      folder: 'Website images',
+      onChange: (u) => { $('nh-logo').value = u; },
+    });
+    mountVisualImageField($('nf-logo-visual'), {
+      value: f.logo || '',
+      folder: 'Website images',
+      onChange: (u) => { $('nf-logo').value = u; },
+    });
     $('btn-add-menu').addEventListener('click', () => { menu.push({ label: 'New link', url: '#', visible: true, children: [] }); drawMenu(); });
     $('btn-add-soc').addEventListener('click', () => { socials.push({ label: '', url: '' }); drawSocials(); });
 
@@ -908,12 +1807,24 @@
     });
 
     $('btn-save-nav').addEventListener('click', async () => {
-      await Promise.all([
-        api('/api/cms/settings', { method: 'PUT', body: JSON.stringify({ key: 'header', value: { logo: $('nh-logo').value, phone: $('nh-phone').value, whatsapp: $('nh-wa').value, enquiryLabel: $('nh-enq-lbl').value, enquiryUrl: $('nh-enq-url').value } }) }),
-        api('/api/cms/settings', { method: 'PUT', body: JSON.stringify({ key: 'menu', value: menu }) }),
-        api('/api/cms/settings', { method: 'PUT', body: JSON.stringify({ key: 'footer', value: { logo: $('nf-logo').value, description: $('nf-desc').value, copyright: $('nf-copy').value, address: $('nf-addr').value, phone: $('nf-phone').value, email: $('nf-email').value, socials } }) }),
-      ]);
-      toast('Header, footer & menu saved!');
+      const ok = await confirmDialog({
+        title: 'Save Header, Footer & Menu?',
+        message: 'Apply these navigation, header, and footer updates across the website?',
+        confirmText: 'Save Changes',
+      });
+      if (!ok) return;
+      const btn = $('btn-save-nav');
+      btn.disabled = true;
+      try {
+        await Promise.all([
+          api('/api/cms/settings', { method: 'PUT', body: JSON.stringify({ key: 'header', value: { logo: $('nh-logo').value, phone: $('nh-phone').value, whatsapp: $('nh-wa').value, enquiryLabel: $('nh-enq-lbl').value, enquiryUrl: $('nh-enq-url').value } }) }),
+          api('/api/cms/settings', { method: 'PUT', body: JSON.stringify({ key: 'menu', value: menu }) }),
+          api('/api/cms/settings', { method: 'PUT', body: JSON.stringify({ key: 'footer', value: { logo: $('nf-logo').value, description: $('nf-desc').value, copyright: $('nf-copy').value, address: $('nf-addr').value, phone: $('nf-phone').value, email: $('nf-email').value, socials } }) }),
+        ]);
+        toast('Changes saved successfully.', 'success', 'Navigation Updated');
+      } finally {
+        btn.disabled = false;
+      }
     });
   }
 
@@ -996,14 +1907,32 @@
       }
       const sp = e.target.closest('[data-eq-sp]');
       if (sp) {
+        const item = state.enquiries.find((x) => x.id === sp.dataset.eqSp);
+        const ok = await confirmDialog({
+          title: 'Mark Enquiry as Spam?',
+          message: 'Move this enquiry to Spam?',
+          recordName: item?.name || 'Enquiry',
+          confirmText: 'Mark Spam',
+          danger: true,
+        });
+        if (!ok) return;
         await api('/api/cms/enquiries', { method: 'PUT', body: JSON.stringify({ id: sp.dataset.eqSp, is_spam: true }) });
-        toast('Marked as spam');
+        toast('Enquiry marked as spam.', 'info');
         renderEnquiries(root);
       }
       const dl = e.target.closest('[data-eq-dl]');
-      if (dl && confirm('Delete enquiry?')) {
+      if (dl) {
+        const item = state.enquiries.find((x) => x.id === dl.dataset.eqDl);
+        const ok = await confirmDialog({
+          title: 'Delete Enquiry?',
+          message: 'Are you sure you want to permanently delete this enquiry? This action cannot be undone.',
+          recordName: item?.name || 'Enquiry',
+          confirmText: 'Delete Enquiry',
+          danger: true,
+        });
+        if (!ok) return;
         await api(`/api/cms/enquiries?id=${encodeURIComponent(dl.dataset.eqDl)}`, { method: 'DELETE' });
-        toast('Enquiry deleted');
+        toast('Enquiry deleted successfully.');
         renderEnquiries(root);
       }
     });
@@ -1054,16 +1983,29 @@
     `;
     root.querySelectorAll('[data-save-seo]').forEach((b) => b.addEventListener('click', async () => {
       const id = b.dataset.saveSeo;
-      await api('/api/cms/pages', {
-        method: 'PUT',
-        body: JSON.stringify({
-          id,
-          seo_title: root.querySelector(`.seo-t[data-id="${id}"]`).value.trim(),
-          meta_description: root.querySelector(`.seo-d[data-id="${id}"]`).value.trim(),
-          robots: root.querySelector(`.seo-r[data-id="${id}"]`).value,
-        }),
+      const pg = state.pages.find((x) => x.id === id);
+      const ok = await confirmDialog({
+        title: 'Save SEO Metadata?',
+        message: 'Update the SEO title, meta description, and indexing settings for this page?',
+        recordName: pg ? `${pg.title} (/${pg.slug})` : 'Page',
+        confirmText: 'Save SEO',
       });
-      toast('SEO saved!');
+      if (!ok) return;
+      b.disabled = true;
+      try {
+        await api('/api/cms/pages', {
+          method: 'PUT',
+          body: JSON.stringify({
+            id,
+            seo_title: root.querySelector(`.seo-t[data-id="${id}"]`).value.trim(),
+            meta_description: root.querySelector(`.seo-d[data-id="${id}"]`).value.trim(),
+            robots: root.querySelector(`.seo-r[data-id="${id}"]`).value,
+          }),
+        });
+        toast('SEO settings saved successfully.');
+      } finally {
+        b.disabled = false;
+      }
     }));
   }
 
@@ -1115,19 +2057,28 @@
           <label class="checkbox-field full"><input id="f-uact" type="checkbox" ${!u || u.is_active ? 'checked' : ''}> Active</label>
         `,
         onSave: async () => {
+          const uname = $('f-uname').value.trim();
+          const uuser = $('f-uuser').value.trim();
+          const ok = await confirmDialog({
+            title: u ? 'Update User?' : 'Create User?',
+            message: u ? 'Save changes to this admin user account?' : 'Create this new admin user account?',
+            recordName: `${uname} (${uuser})`,
+            confirmText: u ? 'Save User' : 'Create User',
+          });
+          if (!ok) return;
           await api('/api/cms/users', {
             method: u ? 'PUT' : 'POST',
             body: JSON.stringify({
               id: u?.id,
-              name: $('f-uname').value.trim(),
-              username: $('f-uuser').value.trim(),
+              name: uname,
+              username: uuser,
               email: $('f-uemail').value.trim(),
               role: $('f-urole').value,
               password: $('f-upass').value,
               is_active: $('f-uact').checked,
             }),
           });
-          toast('User saved!');
+          toast(u ? 'User updated successfully.' : 'User created successfully.');
           renderUsers(root);
         },
       });
@@ -1138,9 +2089,18 @@
       const ed = e.target.closest('[data-edit-u]');
       if (ed) return openUserModal(state.users.find((x) => x.id === ed.dataset.editU));
       const dl = e.target.closest('[data-del-u]');
-      if (dl && confirm('Delete this user?')) {
+      if (dl) {
+        const usr = state.users.find((x) => x.id === dl.dataset.delU);
+        const ok = await confirmDialog({
+          title: 'Delete User?',
+          message: 'Are you sure you want to delete this user? They will immediately lose access to the CMS.',
+          recordName: usr ? `${usr.name} (${usr.username})` : 'User',
+          confirmText: 'Delete User',
+          danger: true,
+        });
+        if (!ok) return;
         await api(`/api/cms/users?id=${encodeURIComponent(dl.dataset.delU)}`, { method: 'DELETE' });
-        toast('User deleted');
+        toast('User deleted successfully.');
         renderUsers(root);
       }
     });
@@ -1164,19 +2124,33 @@
       </div>
     `;
     $('btn-save-set').addEventListener('click', async () => {
-      await api('/api/cms/settings', {
-        method: 'PUT',
-        body: JSON.stringify({ key: 'website', value: { siteName: $('ws-name').value.trim(), notifyEmail: $('ws-email').value.trim(), gaId: $('ws-ga').value.trim() } }),
+      const ok = await confirmDialog({
+        title: 'Save Website Settings?',
+        message: 'Save these global website settings?',
+        confirmText: 'Save Settings',
       });
-      toast('Settings saved!');
+      if (!ok) return;
+      const btn = $('btn-save-set');
+      btn.disabled = true;
+      try {
+        await api('/api/cms/settings', {
+          method: 'PUT',
+          body: JSON.stringify({ key: 'website', value: { siteName: $('ws-name').value.trim(), notifyEmail: $('ws-email').value.trim(), gaId: $('ws-ga').value.trim() } }),
+        });
+        toast('Changes saved successfully.', 'success', 'Settings Saved');
+      } finally {
+        btn.disabled = false;
+      }
     });
   }
 
   // ---------- INIT ----------
   (async function init() {
     try {
-      const data = await api('/api/admin/me');
-      showApp(data.admin);
+      const res = await fetch('/api/admin/me');
+      if (!res.ok) return showLogin();
+      const data = await res.json();
+      showApp(data.admin, data.session);
     } catch {
       showLogin();
     }
